@@ -1,0 +1,223 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect MensaMax account",
+        "description": "Enter the credentials you use to sign in to the MensaMax portal.",
+        "data": {
+          "host": "Server",
+          "project": "Project",
+          "facility": "Facility",
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "Address of the portal without https://, e.g. mensahome.de.",
+          "project": "Project code from your credentials, e.g. AB123.",
+          "facility": "Facility from your credentials, usually the school name.",
+          "username": "Your MensaMax username.",
+          "password": "Your MensaMax password."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate MensaMax",
+        "description": "The login of {username} is no longer valid. Enter the current password.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "Your current MensaMax password."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Login failed. Check project, facility, username and password.",
+      "cannot_connect": "Cannot reach the MensaMax portal.",
+      "unknown": "Unexpected error, see the log."
+    },
+    "abort": {
+      "already_configured": "This account is already configured.",
+      "reauth_successful": "Re-authentication was successful.",
+      "wrong_account": "This is a different MensaMax account."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "MensaMax options",
+        "data": {
+          "low_balance": "Low balance threshold"
+        },
+        "data_description": {
+          "low_balance": "Below this balance (including orders) the low balance sensor reports a problem."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Balance"
+      },
+      "balance_including_orders": {
+        "name": "Balance including orders"
+      },
+      "meal_today": {
+        "name": "Meal today"
+      },
+      "next_meal": {
+        "name": "Next meal"
+      },
+      "pickup_time": {
+        "name": "Picked up at"
+      },
+      "order_deadline": {
+        "name": "Next order deadline"
+      },
+      "month_costs": {
+        "name": "Costs this month"
+      },
+      "last_deposit": {
+        "name": "Last deposit"
+      },
+      "unread_messages": {
+        "name": "Unread messages"
+      },
+      "latest_message": {
+        "name": "Latest message"
+      }
+    },
+    "binary_sensor": {
+      "ordered_today": {
+        "name": "Ordered today"
+      },
+      "picked_up_today": {
+        "name": "Picked up today"
+      },
+      "low_balance": {
+        "name": "Low balance"
+      }
+    },
+    "calendar": {
+      "orders": {
+        "name": "Orders"
+      },
+      "menu_plan": {
+        "name": "Menu plan"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "Login to MensaMax failed."
+    },
+    "update_failed": {
+      "message": "Fetching MensaMax data failed: {error}"
+    },
+    "order_refused": {
+      "message": "MensaMax refused: {error}"
+    },
+    "no_menu": {
+      "message": "There is no meal on {date}."
+    },
+    "unknown_menu": {
+      "message": "There is no menu {menu} on {date}. Available: {available}."
+    },
+    "already_ordered": {
+      "message": "Menu {menu} on {date} is already ordered."
+    },
+    "other_menu_ordered": {
+      "message": "Menu {menu} is already ordered on {date}. Cancel it first."
+    },
+    "order_not_allowed": {
+      "message": "Ordering is not possible for {date}."
+    },
+    "order_deadline_passed": {
+      "message": "The order deadline was {deadline}."
+    },
+    "nothing_ordered": {
+      "message": "Nothing is ordered on {date}."
+    },
+    "cancel_not_allowed": {
+      "message": "Cancelling is not possible for {date}."
+    },
+    "cancel_deadline_passed": {
+      "message": "Cancelling was possible until {deadline}."
+    },
+    "entry_not_found": {
+      "message": "No MensaMax entry with ID {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "{title} is not loaded."
+    },
+    "end_before_start": {
+      "message": "The end is before the start."
+    }
+  },
+  "services": {
+    "order_meal": {
+      "name": "Order meal",
+      "description": "Orders a menu for a day.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The MensaMax account."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Day to order for."
+        },
+        "menu": {
+          "name": "Menu",
+          "description": "Number of the menu, e.g. 1 for menu 1."
+        }
+      }
+    },
+    "cancel_meal": {
+      "name": "Cancel meal",
+      "description": "Cancels the meal ordered for a day.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The MensaMax account."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Day whose order is cancelled."
+        }
+      }
+    },
+    "get_menu": {
+      "name": "Get menu",
+      "description": "Returns the menu plan of a period.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The MensaMax account."
+        },
+        "start": {
+          "name": "Start",
+          "description": "First day."
+        },
+        "end": {
+          "name": "End",
+          "description": "Last day, at most 31 days after the first."
+        }
+      }
+    },
+    "mark_message_read": {
+      "name": "Mark message as read",
+      "description": "Marks a message in the portal as read.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The MensaMax account."
+        },
+        "message_id": {
+          "name": "Message ID",
+          "description": "ID from the message_id attribute of the latest message sensor or from the mensamax_new_message event."
+        }
+      }
+    }
+  }
+}

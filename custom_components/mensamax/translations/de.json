@@ -1,0 +1,223 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "MensaMax-Konto verbinden",
+        "description": "Gib die Zugangsdaten ein, mit denen du dich im MensaMax-Portal anmeldest.",
+        "data": {
+          "host": "Server",
+          "project": "Projekt",
+          "facility": "Einrichtung",
+          "username": "Benutzername",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "host": "Adresse des Portals ohne https://, z. B. mensahome.de.",
+          "project": "Projekt-Kürzel aus deinen Zugangsdaten, z. B. AB123.",
+          "facility": "Einrichtung aus deinen Zugangsdaten, meist der Name der Schule.",
+          "username": "Dein MensaMax-Benutzername.",
+          "password": "Dein MensaMax-Passwort."
+        }
+      },
+      "reauth_confirm": {
+        "title": "MensaMax neu anmelden",
+        "description": "Die Anmeldung für {username} ist nicht mehr gültig. Gib das aktuelle Passwort ein.",
+        "data": {
+          "password": "Passwort"
+        },
+        "data_description": {
+          "password": "Dein aktuelles MensaMax-Passwort."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Anmeldung fehlgeschlagen. Prüfe Projekt, Einrichtung, Benutzername und Passwort.",
+      "cannot_connect": "Das MensaMax-Portal ist nicht erreichbar.",
+      "unknown": "Unerwarteter Fehler, siehe Protokoll."
+    },
+    "abort": {
+      "already_configured": "Dieses Konto ist bereits eingerichtet.",
+      "reauth_successful": "Neu angemeldet.",
+      "wrong_account": "Das ist ein anderes MensaMax-Konto."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "MensaMax-Optionen",
+        "data": {
+          "low_balance": "Grenze für niedriges Guthaben"
+        },
+        "data_description": {
+          "low_balance": "Unter diesem Kontostand (inkl. Bestellungen) meldet der Sensor „Guthaben niedrig“ ein Problem."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Kontostand"
+      },
+      "balance_including_orders": {
+        "name": "Kontostand inkl. Bestellungen"
+      },
+      "meal_today": {
+        "name": "Essen heute"
+      },
+      "next_meal": {
+        "name": "Nächstes Essen"
+      },
+      "pickup_time": {
+        "name": "Abgeholt um"
+      },
+      "order_deadline": {
+        "name": "Nächster Bestellschluss"
+      },
+      "month_costs": {
+        "name": "Kosten diesen Monat"
+      },
+      "last_deposit": {
+        "name": "Letzte Einzahlung"
+      },
+      "unread_messages": {
+        "name": "Ungelesene Mitteilungen"
+      },
+      "latest_message": {
+        "name": "Neueste Mitteilung"
+      }
+    },
+    "binary_sensor": {
+      "ordered_today": {
+        "name": "Heute bestellt"
+      },
+      "picked_up_today": {
+        "name": "Heute abgeholt"
+      },
+      "low_balance": {
+        "name": "Guthaben niedrig"
+      }
+    },
+    "calendar": {
+      "orders": {
+        "name": "Bestellungen"
+      },
+      "menu_plan": {
+        "name": "Speiseplan"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "Anmeldung bei MensaMax fehlgeschlagen."
+    },
+    "update_failed": {
+      "message": "MensaMax-Abfrage fehlgeschlagen: {error}"
+    },
+    "order_refused": {
+      "message": "MensaMax hat abgelehnt: {error}"
+    },
+    "no_menu": {
+      "message": "Am {date} gibt es kein Essen."
+    },
+    "unknown_menu": {
+      "message": "Am {date} gibt es kein Menü {menu}. Verfügbar: {available}."
+    },
+    "already_ordered": {
+      "message": "Menü {menu} am {date} ist schon bestellt."
+    },
+    "other_menu_ordered": {
+      "message": "Am {date} ist schon Menü {menu} bestellt. Storniere es zuerst."
+    },
+    "order_not_allowed": {
+      "message": "Für den {date} kann nicht bestellt werden."
+    },
+    "order_deadline_passed": {
+      "message": "Bestellschluss war {deadline}."
+    },
+    "nothing_ordered": {
+      "message": "Am {date} ist nichts bestellt."
+    },
+    "cancel_not_allowed": {
+      "message": "Für den {date} kann nicht storniert werden."
+    },
+    "cancel_deadline_passed": {
+      "message": "Stornieren war nur bis {deadline} möglich."
+    },
+    "entry_not_found": {
+      "message": "Kein MensaMax-Eintrag mit der ID {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "{title} ist nicht geladen."
+    },
+    "end_before_start": {
+      "message": "Das Ende liegt vor dem Anfang."
+    }
+  },
+  "services": {
+    "order_meal": {
+      "name": "Essen bestellen",
+      "description": "Bestellt ein Menü für einen Tag.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Das MensaMax-Konto."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Tag, für den bestellt wird."
+        },
+        "menu": {
+          "name": "Menü",
+          "description": "Nummer des Menüs, z. B. 1 für Menü 1."
+        }
+      }
+    },
+    "cancel_meal": {
+      "name": "Essen stornieren",
+      "description": "Storniert das bestellte Essen eines Tages.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Das MensaMax-Konto."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Tag, dessen Bestellung storniert wird."
+        }
+      }
+    },
+    "get_menu": {
+      "name": "Speiseplan abrufen",
+      "description": "Gibt den Speiseplan eines Zeitraums zurück.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Das MensaMax-Konto."
+        },
+        "start": {
+          "name": "Von",
+          "description": "Erster Tag."
+        },
+        "end": {
+          "name": "Bis",
+          "description": "Letzter Tag, höchstens 31 Tage nach dem ersten."
+        }
+      }
+    },
+    "mark_message_read": {
+      "name": "Mitteilung als gelesen markieren",
+      "description": "Markiert eine Mitteilung im Portal als gelesen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Das MensaMax-Konto."
+        },
+        "message_id": {
+          "name": "Mitteilungs-ID",
+          "description": "ID aus dem Attribut message_id des Sensors „Neueste Mitteilung“ oder aus dem Ereignis mensamax_new_message."
+        }
+      }
+    }
+  }
+}

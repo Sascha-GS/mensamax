@@ -1,0 +1,66 @@
+order_meal:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: mensamax
+    date:
+      required: true
+      example: "2027-01-11"
+      selector:
+        date:
+    menu:
+      required: true
+      example: 1
+      selector:
+        number:
+          min: 1
+          max: 20
+          mode: box
+
+cancel_meal:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: mensamax
+    date:
+      required: true
+      example: "2027-01-11"
+      selector:
+        date:
+
+get_menu:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: mensamax
+    start:
+      required: true
+      example: "2027-01-11"
+      selector:
+        date:
+    end:
+      required: false
+      example: "2027-01-15"
+      selector:
+        date:
+
+mark_message_read:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: mensamax
+    message_id:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 999999999999
+          mode: box

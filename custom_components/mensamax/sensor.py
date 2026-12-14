@@ -1,0 +1,232 @@
+"""Sensors of the MensaMax integration."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date, datetime
+from typing import Any
+
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.typing import StateType
+from homeassistant.util import dt as dt_util
+
+from .api import Meal
+from .coordinator import MensaMaxConfigEntry, MensaMaxCoordinator
+from .entity import MensaMaxEntity
+
+PARALLEL_UPDATES = 0
+MAX_STATE = 255
+MAX_TEXT = 4000
+
+
+def _today() -> date:
+    return dt_util.now().date()
+
+
+def _meal_attributes(meal: Meal | None) -> dict[str, Any]:
+    if meal is None:
+        return {}
+    return {
+        "date": meal.day.isoformat(),
+        "menu": meal.menu_name,
+        "starters": meal.starters,
+        "main_courses": meal.main_courses,
+        "desserts": meal.desserts,
+        "vegetarian": meal.vegetarian,
+        "price": meal.price,
+        "picked_up": meal.picked_up,
+        "cancel_deadline": meal.cancel_deadline.isoformat()
+        if meal.cancel_deadline
+        else None,
+    }
+
+
+def _short(text: str | None) -> str | None:
+    if not text:
+        return None
+    return text if len(text) <= MAX_STATE else text[: MAX_STATE - 1] + "…"
+
+
+def _month_costs(coordinator: MensaMaxCoordinator) -> float | None:
+    if not coordinator.data:
+        return None
+    return round(
+        sum(
+            abs(b.amount)
+            for b in coordinator.bookings_in_month(_today())
+            if b.type == "MENU"
+        ),
+        2,
+    )
+
+
+def _last_deposit(coordinator: MensaMaxCoordinator):
+    if not coordinator.data:
+        return None
+    return next((b for b in coordinator.data.bookings if b.type == "DEPOSIT"), None)
+
+
+def _next_order_deadline(
+    coordinator: MensaMaxCoordinator,
+) -> tuple[datetime, date] | None:
+    """Return the next order deadline of a day that has nothing ordered yet."""
+    if not coordinator.data:
+        return None
+    now = dt_util.now()
+    for day in sorted(coordinator.data.days):
+        meal_day = coordinator.data.days[day]
+        if day < now.date() or meal_day.ordered_meals or not meal_day.meals:
+            continue
+        deadlines = [m.order_deadline for m in meal_day.meals if m.order_deadline]
+        if deadlines and (deadline := min(deadlines)) > now:
+            return deadline, day
+    return None
+
+
+@dataclass(frozen=True, kw_only=True)
+class MensaMaxSensorDescription(SensorEntityDescription):
+    """Describe a MensaMax sensor."""
+
+    value_fn: Callable[[MensaMaxCoordinator], StateType | datetime]
+    attr_fn: Callable[[MensaMaxCoordinator], dict[str, Any]] = lambda _: {}
+
+
+SENSORS: tuple[MensaMaxSensorDescription, ...] = (
+    MensaMaxSensorDescription(
+        key="balance",
+        translation_key="balance",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=SensorStateClass.TOTAL,
+        native_unit_of_measurement="EUR",
+        suggested_display_precision=2,
+        value_fn=lambda c: c.data.balance.current,
+    ),
+    MensaMaxSensorDescription(
+        key="balance_including_orders",
+        translation_key="balance_including_orders",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=SensorStateClass.TOTAL,
+        native_unit_of_measurement="EUR",
+        suggested_display_precision=2,
+        value_fn=lambda c: c.data.balance.including_orders,
+    ),
+    MensaMaxSensorDescription(
+        key="meal_today",
+        translation_key="meal_today",
+        value_fn=lambda c: (
+            _short(meal.title) if (meal := c.ordered_meal(_today())) else None
+        ),
+        attr_fn=lambda c: _meal_attributes(c.ordered_meal(_today())),
+    ),
+    MensaMaxSensorDescription(
+        key="next_meal",
+        translation_key="next_meal",
+        value_fn=lambda c: (
+            _short(meal.title) if (meal := c.next_ordered_meal(_today())) else None
+        ),
+        attr_fn=lambda c: _meal_attributes(c.next_ordered_meal(_today())),
+    ),
+    MensaMaxSensorDescription(
+        key="pickup_time",
+        translation_key="pickup_time",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda c: (
+            pickup.issued_at if (pickup := c.data.pickups.get(_today())) else None
+        ),
+    ),
+    MensaMaxSensorDescription(
+        key="order_deadline",
+        translation_key="order_deadline",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda c: nxt[0] if (nxt := _next_order_deadline(c)) else None,
+        attr_fn=lambda c: (
+            {"date": nxt[1].isoformat()} if (nxt := _next_order_deadline(c)) else {}
+        ),
+    ),
+    MensaMaxSensorDescription(
+        key="month_costs",
+        translation_key="month_costs",
+        device_class=SensorDeviceClass.MONETARY,
+        native_unit_of_measurement="EUR",
+        suggested_display_precision=2,
+        value_fn=_month_costs,
+    ),
+    MensaMaxSensorDescription(
+        key="last_deposit",
+        translation_key="last_deposit",
+        device_class=SensorDeviceClass.MONETARY,
+        native_unit_of_measurement="EUR",
+        suggested_display_precision=2,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda c: abs(dep.amount) if (dep := _last_deposit(c)) else None,
+        attr_fn=lambda c: (
+            {"date": dep.day.isoformat(), "purpose": dep.purpose}
+            if (dep := _last_deposit(c))
+            else {}
+        ),
+    ),
+    MensaMaxSensorDescription(
+        key="unread_messages",
+        translation_key="unread_messages",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda c: c.data.account.unread_messages,
+    ),
+    MensaMaxSensorDescription(
+        key="latest_message",
+        translation_key="latest_message",
+        value_fn=lambda c: (
+            _short(msg.title or msg.text) if (msg := c.latest_message) else None
+        ),
+        attr_fn=lambda c: (
+            {
+                "message_id": msg.id,
+                "title": msg.title,
+                "text": msg.text[:MAX_TEXT],
+                "created": msg.created.isoformat() if msg.created else None,
+                "read": msg.read is not None,
+            }
+            if (msg := c.latest_message)
+            else {}
+        ),
+    ),
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: MensaMaxConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Set up the sensors."""
+    coordinator = entry.runtime_data
+    async_add_entities(
+        MensaMaxSensor(coordinator, description) for description in SENSORS
+    )
+
+
+class MensaMaxSensor(MensaMaxEntity, SensorEntity):
+    """A MensaMax sensor."""
+
+    entity_description: MensaMaxSensorDescription
+    _unrecorded_attributes = frozenset(
+        {"text", "starters", "main_courses", "desserts", "purpose"}
+    )
+
+    @property
+    def native_value(self) -> StateType | datetime:
+        """Return the state."""
+        return self.entity_description.value_fn(self.coordinator)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return extra attributes."""
+        return self.entity_description.attr_fn(self.coordinator)

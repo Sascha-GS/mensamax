@@ -1,0 +1,98 @@
+# Copy this file to <config>/custom_sentences/de/mensamax.yaml
+# and restart Home Assistant.
+language: de
+intents:
+  MensaMaxGetMenu:
+    data:
+      - sentences:
+          - "(was gibt es|was gibt's) [{day}] (in der mensa|in der schule|zum mittagessen|in der kantine)"
+          - "(was gibt es|was gibt's) [{day}] zu essen [in der (mensa|schule)]"
+          - "(was ist|zeig [mir]) (der|den) (mensa|speise)plan [{day}]"
+          - "was ist {day} [in der mensa] bestellt"
+  MensaMaxGetBalance:
+    data:
+      - sentences:
+          - "wie (hoch|viel) ist (der|das) <konto>"
+          - "<konto>"
+          - "wie viel geld ist [noch] auf dem (mensa|essens)konto"
+  MensaMaxOrder:
+    data:
+      - sentences:
+          - "(bestell|bestelle) [das] menü {menu} [{day}] [in der mensa]"
+          - "(bestell|bestelle) [{day}] [das] menü {menu} [in der mensa]"
+          - "[ich möchte] menü {menu} [{day}] (bestellen|essen)"
+  MensaMaxCancel:
+    data:
+      - sentences:
+          - "(storniere|stornier) [das] (essen|mensaessen|mittagessen) [{day}]"
+          - "(bestell|bestelle) [das] (essen|mensaessen|mittagessen) [{day}] ab"
+          - "[das] (essen|mensaessen) [{day}] (stornieren|abbestellen)"
+  MensaMaxConfirm:
+    data:
+      - sentences:
+          - "mensa bestätigen"
+          - "(bestellung|stornierung) bestätigen"
+          - "ja[,] (bestellen|stornieren)"
+
+expansion_rules:
+  konto: "(mensa|essens|mensa |essens )(kontostand|guthaben)"
+
+lists:
+  menu:
+    values:
+      - in: "(1|eins)"
+        out: 1
+      - in: "(2|zwei)"
+        out: 2
+      - in: "(3|drei)"
+        out: 3
+      - in: "(4|vier)"
+        out: 4
+      - in: "(5|fünf)"
+        out: 5
+      - in: "(6|sechs)"
+        out: 6
+      - in: "(7|sieben)"
+        out: 7
+      - in: "(8|acht)"
+        out: 8
+      - in: "(9|neun)"
+        out: 9
+  day:
+    values:
+      - in: "[für] heute"
+        out: "heute"
+      - in: "[für] morgen"
+        out: "morgen"
+      - in: "[für] übermorgen"
+        out: "übermorgen"
+      - in: "(am|für) montag"
+        out: "montag"
+      - in: "(am|für) dienstag"
+        out: "dienstag"
+      - in: "(am|für) mittwoch"
+        out: "mittwoch"
+      - in: "(am|für) donnerstag"
+        out: "donnerstag"
+      - in: "(am|für) freitag"
+        out: "freitag"
+      - in: "(am|für) [den] nächsten montag"
+        out: "nächster montag"
+      - in: "(am|für) [den] nächsten dienstag"
+        out: "nächster dienstag"
+      - in: "(am|für) [den] nächsten mittwoch"
+        out: "nächster mittwoch"
+      - in: "(am|für) [den] nächsten donnerstag"
+        out: "nächster donnerstag"
+      - in: "(am|für) [den] nächsten freitag"
+        out: "nächster freitag"
+      - in: "montag"
+        out: "montag"
+      - in: "dienstag"
+        out: "dienstag"
+      - in: "mittwoch"
+        out: "mittwoch"
+      - in: "donnerstag"
+        out: "donnerstag"
+      - in: "freitag"
+        out: "freitag"

@@ -1,0 +1,17 @@
+{
+  "domain": "mensamax",
+  "name": "MensaMax",
+  "codeowners": [
+    "@Sascha-GS"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/Sascha-GS/mensamax",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Sascha-GS/mensamax/issues",
+  "loggers": [
+    "custom_components.mensamax"
+  ],
+  "requirements": [],
+  "version": "0.1.0"
+}
