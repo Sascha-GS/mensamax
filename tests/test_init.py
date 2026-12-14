@@ -394,7 +394,9 @@ async def test_cancel_intent_and_errors(
         {"menu": {"value": 1}, "day": {"value": "nächster mittwoch"}},
     )
     response = await intent.async_handle(hass, "test", "MensaMaxConfirm", {})
-    assert response.speech["plain"]["speech"].startswith("Das hat nicht geklappt")
+    speech = response.speech["plain"]["speech"]
+    assert speech.startswith("Das hat nicht geklappt")
+    assert "Konto nicht gedeckt" in speech
 
     with pytest.raises(HomeAssistantError):
         await hass.services.async_call(

@@ -16,6 +16,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import intent
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
@@ -99,6 +100,24 @@ def _coordinator(hass: HomeAssistant) -> MensaMaxCoordinator:
 def _slot(intent_obj: intent.Intent, name: str) -> str | None:
     slot = intent_obj.slots.get(name)
     return str(slot["value"]) if slot and slot.get("value") is not None else None
+
+
+async def _error_text(hass: HomeAssistant, err: HomeAssistantError) -> str:
+    """Return the error message in the language of Home Assistant."""
+    if err.translation_domain and err.translation_key:
+        translations = await async_get_translations(
+            hass, hass.config.language, "exceptions", [err.translation_domain]
+        )
+        key = (
+            f"component.{err.translation_domain}.exceptions."
+            f"{err.translation_key}.message"
+        )
+        if template := translations.get(key):
+            try:
+                return template.format(**(err.translation_placeholders or {}))
+            except (KeyError, IndexError):
+                return template
+    return str(err)
 
 
 def _respond(intent_obj: intent.Intent, text: str) -> intent.IntentResponse:
@@ -256,7 +275,8 @@ class ConfirmHandler(intent.IntentHandler):
             meal = await action.coordinator.async_cancel(action.day)
             return _respond(intent_obj, f"Storniert: {meal.menu_name} {when}.")
         except HomeAssistantError as err:
-            return _respond(intent_obj, f"Das hat nicht geklappt: {err}")
+            reason = await _error_text(intent_obj.hass, err)
+            return _respond(intent_obj, f"Das hat nicht geklappt: {reason}")
 
 
 @callback

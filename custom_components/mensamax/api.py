@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta
 from html.parser import HTMLParser
 import json
 import logging
+import re
 from typing import Any
 import uuid
 
@@ -265,6 +266,10 @@ mutation MensaMaxMessageRead($id: ID) {
 }
 """
 
+_SCRIPT_REDIRECT = re.compile(
+    r"location(?:\.href)?\s*=\s*['\"]([^'\"]+)['\"]", re.IGNORECASE
+)
+
 _AUTH_HINTS = ("auth", "not authorized", "nicht angemeldet", "unauthorized")
 
 
@@ -390,6 +395,10 @@ class MensaMaxClient:
         self._login_lock = asyncio.Lock()
         self.person_id: str | None = None
 
+    async def close(self) -> None:
+        """Close the HTTP session."""
+        await self._session.close()
+
     # -- authentication ----------------------------------------------------
 
     @property
@@ -430,6 +439,9 @@ class MensaMaxClient:
         )
         data.setdefault("hdfLanguage", "german")
         response = await self._request_text("POST", login_url, data=data)
+        if not self._token and not _parse_form(response).has_login_form:
+            # The portal may forward with JavaScript; the token can be set there.
+            await self._follow_script_redirect(response, login_url)
 
         if not self._token:
             # Some portals answer with a second form that has to be posted
@@ -448,6 +460,14 @@ class MensaMaxClient:
 
         self._token_expiry = token_expiry(self._token or "")
         _LOGGER.debug("Logged in, token valid until %s", self._token_expiry)
+
+    async def _follow_script_redirect(self, html: str, base: URL) -> None:
+        match = _SCRIPT_REDIRECT.search(html)
+        target = base.join(URL(match.group(1))) if match else None
+        if target is None or target.host != self._base.host:
+            target = self._base / "mensamax" / "index.aspx"
+        _LOGGER.debug("Following login redirect to %s", target.path)
+        await self._request_text("GET", target)
 
     async def _ensure_login(self) -> None:
         if not self._token_valid():

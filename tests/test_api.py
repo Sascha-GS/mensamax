@@ -440,3 +440,37 @@ async def test_login_page_changed(aiohttp_server, socket_enabled) -> None:
         )
         with pytest.raises(MensaMaxConnectionError, match="unexpected layout"):
             await client.login()
+
+
+async def test_token_set_after_script_redirect(aiohttp_server, socket_enabled) -> None:
+    """The token may only be set on the page the login forwards to."""
+    visited: list[str] = []
+
+    async def login_get(request: web.Request) -> web.Response:
+        return web.Response(text=LOGIN_PAGE % "", content_type="text/html")
+
+    async def login_post(request: web.Request) -> web.Response:
+        return web.Response(
+            text="<script>window.location.href = 'mensamax/index.aspx';</script>",
+            content_type="text/html",
+        )
+
+    async def index(request: web.Request) -> web.Response:
+        visited.append(request.path)
+        response = web.Response(text="<frameset></frameset>")
+        response.set_cookie("mm_token", make_token(), path="/")
+        return response
+
+    app = web.Application()
+    app.router.add_get("/Login.aspx", login_get)
+    app.router.add_post("/Login.aspx", login_post)
+    app.router.add_get("/mensamax/index.aspx", index)
+    server = await aiohttp_server(app)
+    session = ClientSession()
+    client = MensaMaxClient(
+        session, f"http://localhost:{server.port}", "a", "b", "c", "geheim"
+    )
+    await client.login()
+    assert visited == ["/mensamax/index.aspx"]
+    await client.close()
+    assert session.closed

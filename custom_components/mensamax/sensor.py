@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -48,6 +48,15 @@ def _meal_attributes(meal: Meal | None) -> dict[str, Any]:
         if meal.cancel_deadline
         else None,
     }
+
+
+def _next_meal(coordinator: MensaMaxCoordinator) -> Meal | None:
+    """Return the next meal still to come; today's counts until picked up."""
+    today = _today()
+    meal = coordinator.next_ordered_meal(today)
+    if meal and meal.day == today and meal.picked_up:
+        meal = coordinator.next_ordered_meal(today + timedelta(days=1))
+    return meal
 
 
 def _short(text: str | None) -> str | None:
