@@ -20,6 +20,7 @@ from homeassistant.helpers.typing import StateType
 from homeassistant.util import dt as dt_util
 
 from .api import Meal
+from .const import HISTORY_WEEKS, STATS_DAYS
 from .coordinator import MensaMaxConfigEntry, MensaMaxCoordinator
 from .entity import MensaMaxEntity
 
@@ -118,6 +119,36 @@ def _next_order_deadline(
     return None
 
 
+def _pickup_stats(coordinator: MensaMaxCoordinator) -> dict[str, Any]:
+    """Return pick-up statistics of the last STATS_DAYS days."""
+    today = _today()
+    recent = coordinator.pickups_since(today - timedelta(days=STATS_DAYS))
+    times = [dt_util.as_local(p.issued_at) for p in recent if p.issued_at is not None]
+    minutes = [t.hour * 60 + t.minute for t in times]
+    history = coordinator.pickups_since(today - timedelta(weeks=HISTORY_WEEKS))
+    return {
+        "average": f"{int(sum(minutes) / len(minutes)) // 60:02d}:"
+        f"{int(sum(minutes) / len(minutes)) % 60:02d}"
+        if minutes
+        else None,
+        "attributes": {
+            "count": len(minutes),
+            "earliest": min(times).strftime("%H:%M") if times else None,
+            "latest": max(times).strftime("%H:%M") if times else None,
+            "history": [
+                {
+                    "date": p.day.isoformat(),
+                    "time": dt_util.as_local(p.issued_at).strftime("%H:%M")
+                    if p.issued_at
+                    else None,
+                }
+                for p in history
+            ],
+        },
+        "missed": [p.day.isoformat() for p in recent if p.issued_at is None],
+    }
+
+
 @dataclass(frozen=True, kw_only=True)
 class MensaMaxSensorDescription(SensorEntityDescription):
     """Describe a MensaMax sensor."""
@@ -180,6 +211,27 @@ SENSORS: tuple[MensaMaxSensorDescription, ...] = (
         value_fn=lambda c: nxt[0] if (nxt := _next_order_deadline(c)) else None,
         attr_fn=lambda c: (
             {"date": nxt[1].isoformat()} if (nxt := _next_order_deadline(c)) else {}
+        ),
+    ),
+    MensaMaxSensorDescription(
+        key="pickup_average",
+        translation_key="pickup_average",
+        value_fn=lambda c: _pickup_stats(c)["average"],
+        attr_fn=lambda c: _pickup_stats(c)["attributes"],
+    ),
+    MensaMaxSensorDescription(
+        key="not_picked_up",
+        translation_key="not_picked_up",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda c: len(_pickup_stats(c)["missed"]),
+        attr_fn=lambda c: {"dates": _pickup_stats(c)["missed"]},
+    ),
+    MensaMaxSensorDescription(
+        key="meals_this_month",
+        translation_key="meals_this_month",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda c: sum(
+            1 for b in c.bookings_in_month(_today()) if b.type == "MENU"
         ),
     ),
     MensaMaxSensorDescription(
@@ -248,7 +300,7 @@ class MensaMaxSensor(MensaMaxEntity, SensorEntity):
 
     entity_description: MensaMaxSensorDescription
     _unrecorded_attributes = frozenset(
-        {"text", "starters", "main_courses", "desserts", "purpose"}
+        {"text", "starters", "main_courses", "desserts", "purpose", "history", "dates"}
     )
 
     @property

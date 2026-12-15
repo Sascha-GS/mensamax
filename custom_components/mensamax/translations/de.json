@@ -95,6 +95,15 @@
       },
       "cancel_deadline_today": {
         "name": "Stornofrist heute"
+      },
+      "pickup_average": {
+        "name": "Ø Abholzeit (30 Tage)"
+      },
+      "not_picked_up": {
+        "name": "Nicht abgeholt (30 Tage)"
+      },
+      "meals_this_month": {
+        "name": "Essen diesen Monat"
       }
     },
     "binary_sensor": {

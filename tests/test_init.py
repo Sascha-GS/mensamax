@@ -526,3 +526,37 @@ async def test_cancel_button_after_deadline(
         "sensor", DOMAIN, "mensahome.de_gs124_4711_cancel_deadline_today"
     )
     assert hass.states.get(deadline).state.startswith("2027-01-05T06:00")
+
+
+async def test_pickup_statistics(
+    hass: HomeAssistant, mock_client: MagicMock, mock_entry: MockConfigEntry, freezer
+) -> None:
+    """Past pick-ups give an average time and the missed meals."""
+    from datetime import datetime
+
+    from custom_components.mensamax.api import Pickup
+
+    freezer.move_to("2027-01-20 15:00:00+01:00")
+    tz = dt_util.get_default_time_zone()
+
+    def pickups(day):
+        monday = day - timedelta(days=day.weekday())
+        tuesday = monday + timedelta(days=1)
+        return {
+            monday: Pickup(
+                1,
+                monday,
+                datetime(monday.year, monday.month, monday.day, 12, 0, tzinfo=tz),
+            ),
+            tuesday: Pickup(2, tuesday, None),
+        }
+
+    mock_client.get_pickups.side_effect = pickups
+    await _setup(hass, mock_entry)
+    average = _state(hass, "sensor", "pickup_average")
+    assert average.state == "12:00"
+    assert average.attributes["count"] >= 4
+    assert average.attributes["history"][0]["date"] == "2027-01-19"
+    missed = _state(hass, "sensor", "not_picked_up")
+    assert int(missed.state) >= 4
+    assert mock_client.get_pickups.await_count == 9

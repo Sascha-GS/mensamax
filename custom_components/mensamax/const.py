@@ -22,6 +22,9 @@ PLAN_DAYS_BEFORE: Final = 7
 PLAN_DAYS_AFTER: Final = 35
 
 MESSAGES_KEPT: Final = 20
+# Weeks of past orders read for the pick-up statistics.
+HISTORY_WEEKS: Final = 8
+STATS_DAYS: Final = 30
 
 EVENT_NEW_MESSAGE: Final = f"{DOMAIN}_new_message"
 EVENT_MEAL_PICKED_UP: Final = f"{DOMAIN}_meal_picked_up"

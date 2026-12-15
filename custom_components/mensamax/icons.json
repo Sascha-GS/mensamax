@@ -33,6 +33,15 @@
       },
       "cancel_deadline_today": {
         "default": "mdi:clock-alert-outline"
+      },
+      "pickup_average": {
+        "default": "mdi:clock-time-twelve-outline"
+      },
+      "not_picked_up": {
+        "default": "mdi:food-off-outline"
+      },
+      "meals_this_month": {
+        "default": "mdi:counter"
       }
     },
     "binary_sensor": {

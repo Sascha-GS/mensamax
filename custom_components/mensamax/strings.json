@@ -95,6 +95,15 @@
       },
       "cancel_deadline_today": {
         "name": "Cancel deadline today"
+      },
+      "pickup_average": {
+        "name": "Average pick-up time (30 days)"
+      },
+      "not_picked_up": {
+        "name": "Not picked up (30 days)"
+      },
+      "meals_this_month": {
+        "name": "Meals this month"
       }
     },
     "binary_sensor": {

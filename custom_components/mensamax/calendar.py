@@ -5,8 +5,15 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
-from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityDescription
+
+try:  # Home Assistant 2026.12+
+    from homeassistant.components.calendar import (
+        CalendarEntityDescription as _Description,
+    )
+except ImportError:  # pragma: no cover - older Home Assistant
+    _Description = EntityDescription  # type: ignore[assignment,misc]
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
@@ -17,8 +24,8 @@ from .entity import MensaMaxEntity
 PARALLEL_UPDATES = 0
 MAX_RANGE = timedelta(days=120)
 
-ORDERS = EntityDescription(key="orders", translation_key="orders")
-MENU_PLAN = EntityDescription(key="menu_plan", translation_key="menu_plan")
+ORDERS = _Description(key="orders", translation_key="orders")
+MENU_PLAN = _Description(key="menu_plan", translation_key="menu_plan")
 
 
 async def async_setup_entry(

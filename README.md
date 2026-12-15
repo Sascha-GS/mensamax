@@ -54,6 +54,9 @@ Es bestellt nichts und speichert das Passwort nicht.
 | Sensor **Neueste Mitteilung** | Überschrift; Attribute: Text, Datum, `message_id` |
 | Binärsensor **Heute bestellt** / **Heute abgeholt** | an/aus |
 | Binärsensor **Guthaben niedrig** | Problem, wenn der Kontostand inkl. Bestellungen unter der Grenze liegt |
+| Sensor **Ø Abholzeit (30 Tage)** | mittlere Ausgabezeit; Attribute: früheste, späteste, Verlauf der letzten 8 Wochen |
+| Sensor **Nicht abgeholt (30 Tage)** | bestellte, aber nicht ausgegebene Essen; Attribut `dates` |
+| Sensor **Essen diesen Monat** | Anzahl abgerechneter Essen im Monat |
 | Sensor **Stornofrist heute** | bis wann das heutige Essen storniert werden kann (Frist kommt von MensaMax) |
 | Schalter **Diese/Nächste/Übernächste Woche Mo–Fr Menü 1, 2 …** | an = bestellt, aus = storniert; ein anderes Menü am selben Tag wird dabei getauscht. Nicht verfügbar, wenn an dem Tag nichts angeboten wird |
 | Knopf **Heute abbestellen** | storniert das heutige Essen (z. B. bei Krankheit); nur bis zur Stornofrist verfügbar |

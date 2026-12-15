@@ -28,11 +28,13 @@ from .api import (
     MensaMaxError,
     MensaMaxOrderError,
     Message,
+    Pickup,
 )
 from .const import (
     DOMAIN,
     EVENT_MEAL_PICKED_UP,
     EVENT_NEW_MESSAGE,
+    HISTORY_WEEKS,
     MESSAGES_KEPT,
     PLAN_DAYS_AFTER,
     PLAN_DAYS_BEFORE,
@@ -65,6 +67,8 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
         self._update_count = 0
         self._force_slow = True
         self._seen_message_ids: set[int] | None = None
+        self._history: dict[date, Pickup] = {}
+        self._history_day: date | None = None
 
     # -- polling -----------------------------------------------------------
 
@@ -85,7 +89,17 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
         try:
             account, balance = await self.client.get_account()
             days = await self.client.get_meal_plan(start, end)
-            pickups = await self.client.get_pickups(today)
+            if self._history_day != today:
+                # Past weeks do not change: read them once a day.
+                history: dict[date, Pickup] = {}
+                for weeks_back in range(1, HISTORY_WEEKS + 1):
+                    history.update(
+                        await self.client.get_pickups(
+                            today - timedelta(weeks=weeks_back)
+                        )
+                    )
+                self._history, self._history_day = history, today
+            pickups = {**self._history, **await self.client.get_pickups(today)}
             if slow or previous is None:
                 messages = (await self.client.get_messages())[:MESSAGES_KEPT]
                 bookings = await self.client.get_bookings(
@@ -190,6 +204,17 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
                 translation_key="update_failed",
                 translation_placeholders={"error": str(err)},
             ) from err
+
+    def pickups_since(self, start: date) -> list[Pickup]:
+        """Return the orders from start until yesterday, newest first."""
+        if not self.data:
+            return []
+        today = dt_util.now().date()
+        return sorted(
+            (p for d, p in self.data.pickups.items() if start <= d < today),
+            key=lambda p: p.day,
+            reverse=True,
+        )
 
     @property
     def latest_message(self) -> Message | None:
