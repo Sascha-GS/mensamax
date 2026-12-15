@@ -258,7 +258,7 @@ query MensaMaxBookings($input: BookingRecordsInput!) {
 MUTATION_ORDER = """
 mutation MensaMaxOrder($menueId: ID, $anzahl: Int, $token: String!) {
   meinEssenBestellen(menueId: $menueId, anzahl: $anzahl, idempotencyToken: $token) {
-    error message
+    error message trace
   }
 }
 """
@@ -266,7 +266,7 @@ mutation MensaMaxOrder($menueId: ID, $anzahl: Int, $token: String!) {
 MUTATION_CANCEL = """
 mutation MensaMaxCancel($menueId: ID, $anzahl: Int) {
   meinEssenAbbestellen(menueId: $menueId, anzahl: $anzahl) {
-    error message
+    error message trace
   }
 }
 """
@@ -852,11 +852,30 @@ class MensaMaxClient:
         self._check_answer(data.get("meinEssenBestellen"))
 
     async def cancel_meal(self, meal_id: int, quantity: int = 1) -> None:
-        """Cancel an ordered meal of the logged-in person."""
+        """Cancel an ordered meal of the logged-in person.
+
+        If the portal refuses the cancel request, setting the order to a
+        quantity of zero is tried as a second way.
+        """
         data = await self.graphql(
             MUTATION_CANCEL, {"menueId": str(meal_id), "anzahl": quantity}
         )
-        self._check_answer(data.get("meinEssenAbbestellen"))
+        try:
+            self._check_answer(data.get("meinEssenAbbestellen"))
+        except MensaMaxOrderError as err:
+            _LOGGER.warning(
+                "Cancelling menu %s was refused (%s), setting it to zero instead",
+                meal_id,
+                err,
+            )
+            data = await self.graphql(
+                MUTATION_ORDER,
+                {"menueId": str(meal_id), "anzahl": 0, "token": str(uuid.uuid4())},
+            )
+            try:
+                self._check_answer(data.get("meinEssenBestellen"))
+            except MensaMaxOrderError:
+                raise err from None
 
     async def mark_message_read(self, message_id: int) -> None:
         """Mark a message as read."""
@@ -867,4 +886,10 @@ class MensaMaxClient:
         if answer is None:
             raise MensaMaxOrderError("Empty answer")
         if answer.get("error"):
+            if answer.get("trace"):
+                _LOGGER.warning(
+                    "MensaMax refused (%s). Trace: %s",
+                    answer.get("message"),
+                    str(answer["trace"])[:3000],
+                )
             raise MensaMaxOrderError(answer.get("message") or "Refused by MensaMax")

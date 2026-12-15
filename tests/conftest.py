@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from dataclasses import replace
 from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -149,7 +150,22 @@ def mock_client() -> Generator[MagicMock]:
                 Balance(current=60.6, including_orders=41.6),
             )
         )
-        client.get_meal_plan = AsyncMock(side_effect=lambda s, e: build_plan())
+        cancelled: set[int] = set()
+
+        def plan(start, end) -> dict:
+            days = build_plan()
+            for day in days.values():
+                day.meals[:] = [
+                    replace(meal, ordered_quantity=0) if meal.id in cancelled else meal
+                    for meal in day.meals
+                ]
+            return days
+
+        async def cancel(meal_id: int, quantity: int = 1) -> None:
+            cancelled.add(meal_id)
+
+        client.cancelled = cancelled
+        client.get_meal_plan = AsyncMock(side_effect=plan)
         client.get_pickups = AsyncMock(
             return_value={
                 now.date(): Pickup(
@@ -169,7 +185,7 @@ def mock_client() -> Generator[MagicMock]:
             ]
         )
         client.order_meal = AsyncMock()
-        client.cancel_meal = AsyncMock()
+        client.cancel_meal = AsyncMock(side_effect=cancel)
         client.mark_message_read = AsyncMock()
         yield client
 

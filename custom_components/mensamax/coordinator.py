@@ -540,6 +540,19 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
                 },
             )
         await self._async_write(self.client.cancel_meal(meal.id, meal.ordered_quantity))
+        try:
+            check = (await self.client.get_meal_plan(day, day)).get(day)
+        except MensaMaxError:
+            return meal
+        if check and any(m.id == meal.id for m in check.ordered_meals):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="order_refused",
+                translation_placeholders={
+                    "error": "the portal accepted the request, "
+                    "but the meal is still ordered"
+                },
+            )
         return meal
 
     async def async_mark_message_read(self, message_id: int) -> None:

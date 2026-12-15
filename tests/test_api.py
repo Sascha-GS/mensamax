@@ -360,8 +360,23 @@ async def test_pickups_bookings_cancel_and_read(portal: FakePortal) -> None:
             )
         if "meinEssenAbbestellen" in query:
             assert "personId" not in query
+            refused = body["variables"]["menueId"] != "5731"
             return web.json_response(
-                {"data": {"meinEssenAbbestellen": {"error": False}}}
+                {
+                    "data": {
+                        "meinEssenAbbestellen": {
+                            "error": refused,
+                            "message": "Technischer Fehler",
+                            "trace": "NullReferenceException",
+                        }
+                    }
+                }
+            )
+        if "meinEssenBestellen" in query:
+            assert body["variables"]["anzahl"] == 0
+            refused = body["variables"]["menueId"] == "9999"
+            return web.json_response(
+                {"data": {"meinEssenBestellen": {"error": refused, "message": "Nein"}}}
             )
         if "mitteilungAlsGelesenMarkieren" in query:
             return web.json_response(
@@ -384,6 +399,10 @@ async def test_pickups_bookings_cancel_and_read(portal: FakePortal) -> None:
         assert [b.type for b in bookings] == ["DEPOSIT", "MENU"]
         client._graphql_once = _direct(client, extra, fallback=original)
         await client.cancel_meal(5731)
+        # Refused: setting the order to zero is tried instead.
+        await client.cancel_meal(5732)
+        with pytest.raises(MensaMaxOrderError, match="Technischer Fehler"):
+            await client.cancel_meal(9999)
         await client.mark_message_read(2)
         assert portal.queries[-1]["variables"]["id"] == "2"
 

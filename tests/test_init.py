@@ -743,3 +743,22 @@ async def test_rate_by_switch(
             {"config_entry_id": mock_entry.entry_id, "stars": 3},
             blocking=True,
         )
+
+
+async def test_cancel_not_applied(
+    hass: HomeAssistant, mock_client: MagicMock, mock_entry: MockConfigEntry
+) -> None:
+    """A cancellation the portal accepts but does not apply is reported."""
+    await _setup(hass, mock_entry)
+    from homeassistant.exceptions import HomeAssistantError
+
+    mock_client.cancel_meal.side_effect = None
+    tomorrow = dt_util.now().date() + timedelta(days=1)
+    with pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(
+            DOMAIN,
+            "cancel_meal",
+            {"config_entry_id": mock_entry.entry_id, "date": tomorrow.isoformat()},
+            blocking=True,
+        )
+    assert "still ordered" in str(err.value)
