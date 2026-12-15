@@ -363,9 +363,7 @@ class _FormParser(HTMLParser):
         if kind == "password":
             return "password"
         for key_name, suffixes in self.FIELDS.items():
-            if key_name != "password" and any(
-                key.endswith(suffix) for key in keys for suffix in suffixes
-            ):
+            if any(key.endswith(suffix) for key in keys for suffix in suffixes):
                 return key_name
         return None
 

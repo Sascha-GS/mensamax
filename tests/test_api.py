@@ -510,3 +510,45 @@ async def test_prefixed_field_names(aiohttp_server, socket_enabled) -> None:
     assert posted["ctl00$main$tbxKennwort"] == "geheim"
     assert posted["ctl00$main$btnLogin"] == "Anmelden"
     assert posted["__VIEWSTATE"] == "v"
+
+
+async def test_simple_login_page(aiohttp_server, socket_enabled) -> None:
+    """The simple page variant (plain names, password as text) works."""
+    posted: dict[str, str] = {}
+    page = (
+        "<html><head><title>MensaMax - Login</title></head><body><form>"
+        '<input type="hidden" name="__VIEWSTATE" value="v" />'
+        '<input type="hidden" name="__VIEWSTATEGENERATOR" value="g" />'
+        '<input type="hidden" name="__EVENTVALIDATION" value="e" />'
+        '<input name="projekt" type="text" /><input name="einrichtung" type="text" />'
+        '<input name="benutzername" type="text" /><input name="kennwort" type="text" />'
+        '<input type="submit" name="btnLogin" value="Anmelden" />'
+        '<input type="hidden" name="hdfCheck" /><input type="hidden" name="hdfLanguage" value="german" />'
+        '<input type="hidden" name="hdfLogin" /><input type="submit" name="btnCheck" value="" />'
+        "</form></body></html>"
+    )
+
+    async def login_post(request: web.Request) -> web.Response:
+        posted.update(await request.post())
+        response = web.Response(text="ok")
+        response.set_cookie("mm_token", make_token(), path="/")
+        return response
+
+    app = web.Application()
+    app.router.add_get(
+        "/Login.aspx", lambda r: web.Response(text=page, content_type="text/html")
+    )
+    app.router.add_post("/Login.aspx", login_post)
+    server = await aiohttp_server(app)
+    async with ClientSession() as session:
+        client = MensaMaxClient(
+            session, f"http://localhost:{server.port}", "P", "E", "U", "geheim"
+        )
+        await client.login()
+    assert posted["projekt"] == "P"
+    assert posted["einrichtung"] == "E"
+    assert posted["benutzername"] == "U"
+    assert posted["kennwort"] == "geheim"
+    assert posted["btnLogin"] == "Anmelden"
+    assert "btnCheck" not in posted
+    assert "tbxKennwort" not in posted
