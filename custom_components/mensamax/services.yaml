@@ -64,3 +64,32 @@ mark_message_read:
           min: 1
           max: 999999999999
           mode: box
+
+rate_dish:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: mensamax
+    date:
+      required: true
+      example: "2026-12-16"
+      selector:
+        date:
+    menu:
+      required: false
+      example: 1
+      selector:
+        number:
+          min: 1
+          max: 20
+          mode: box
+    stars:
+      required: true
+      example: 4
+      selector:
+        number:
+          min: 0
+          max: 5
+          mode: slider

@@ -22,12 +22,14 @@ from .const import (
     ATTR_END,
     ATTR_MENU,
     ATTR_MESSAGE_ID,
+    ATTR_STARS,
     ATTR_START,
     DOMAIN,
     SERVICE_CANCEL_MEAL,
     SERVICE_GET_MENU,
     SERVICE_MARK_MESSAGE_READ,
     SERVICE_ORDER_MEAL,
+    SERVICE_RATE_DISH,
 )
 from .coordinator import MensaMaxConfigEntry, MensaMaxCoordinator
 
@@ -51,6 +53,14 @@ GET_MENU_SCHEMA = vol.Schema(
         vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
         vol.Required(ATTR_START): cv.date,
         vol.Optional(ATTR_END): cv.date,
+    }
+)
+RATE_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
+        vol.Required(ATTR_DATE): cv.date,
+        vol.Optional(ATTR_MENU): vol.All(vol.Coerce(int), vol.Range(min=1, max=20)),
+        vol.Required(ATTR_STARS): vol.All(vol.Coerce(int), vol.Range(min=0, max=5)),
     }
 )
 MESSAGE_SCHEMA = vol.Schema(
@@ -113,6 +123,19 @@ async def _get_menu(call: ServiceCall) -> ServiceResponse:
     }
 
 
+async def _rate(call: ServiceCall) -> ServiceResponse:
+    coordinator = get_coordinator(call.hass, call.data[ATTR_CONFIG_ENTRY_ID])
+    meal = await coordinator.async_meal_for_rating(
+        call.data[ATTR_DATE], call.data.get(ATTR_MENU)
+    )
+    await coordinator.async_rate(meal, call.data[ATTR_STARS])
+    return (
+        {"meal": meal.title, "dish_id": meal.dish_id, "stars": call.data[ATTR_STARS]}
+        if call.return_response
+        else None
+    )
+
+
 async def _mark_read(call: ServiceCall) -> None:
     coordinator = get_coordinator(call.hass, call.data[ATTR_CONFIG_ENTRY_ID])
     await coordinator.async_mark_message_read(call.data[ATTR_MESSAGE_ID])
@@ -144,4 +167,11 @@ def async_setup_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN, SERVICE_MARK_MESSAGE_READ, _mark_read, schema=MESSAGE_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_RATE_DISH,
+        _rate,
+        schema=RATE_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
     )

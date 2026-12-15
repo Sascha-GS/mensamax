@@ -27,6 +27,7 @@ from .entity import MensaMaxEntity
 PARALLEL_UPDATES = 0
 MAX_STATE = 255
 MAX_TEXT = 4000
+MAX_DISHES = 60
 
 
 def _today() -> date:
@@ -149,6 +150,21 @@ def _pickup_stats(coordinator: MensaMaxCoordinator) -> dict[str, Any]:
     }
 
 
+def _dish_attributes(coordinator: MensaMaxCoordinator) -> dict[str, Any]:
+    """Return the dishes, most frequent first, and the rated ones."""
+    dishes = sorted(
+        coordinator.dishes.values(), key=lambda d: (-d.offered, d.name.lower())
+    )
+    rated = [d for d in dishes if d.rating]
+    return {
+        "dishes": [d.as_dict() for d in dishes[:MAX_DISHES]],
+        "rated": [
+            d.as_dict() for d in sorted(rated, key=lambda d: (-(d.rating or 0), d.name))
+        ],
+        "repeated": sum(1 for d in dishes if d.offered > 1),
+    }
+
+
 @dataclass(frozen=True, kw_only=True)
 class MensaMaxSensorDescription(SensorEntityDescription):
     """Describe a MensaMax sensor."""
@@ -235,6 +251,13 @@ SENSORS: tuple[MensaMaxSensorDescription, ...] = (
         ),
     ),
     MensaMaxSensorDescription(
+        key="dishes",
+        translation_key="dishes",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda c: len(c.dishes),
+        attr_fn=_dish_attributes,
+    ),
+    MensaMaxSensorDescription(
         key="month_costs",
         translation_key="month_costs",
         device_class=SensorDeviceClass.MONETARY,
@@ -300,7 +323,17 @@ class MensaMaxSensor(MensaMaxEntity, SensorEntity):
 
     entity_description: MensaMaxSensorDescription
     _unrecorded_attributes = frozenset(
-        {"text", "starters", "main_courses", "desserts", "purpose", "history", "dates"}
+        {
+            "text",
+            "starters",
+            "main_courses",
+            "desserts",
+            "purpose",
+            "history",
+            "dates",
+            "dishes",
+            "rated",
+        }
     )
 
     @property

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Coroutine
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 import logging
 from typing import Any
@@ -15,6 +15,7 @@ from homeassistant.exceptions import (
     HomeAssistantError,
     ServiceValidationError,
 )
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -31,6 +32,7 @@ from .api import (
     Pickup,
 )
 from .const import (
+    DISH_HISTORY_DAYS,
     DOMAIN,
     EVENT_MEAL_PICKED_UP,
     EVENT_NEW_MESSAGE,
@@ -45,6 +47,44 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 type MensaMaxConfigEntry = ConfigEntry[MensaMaxCoordinator]
+
+STORAGE_VERSION = 1
+MAX_STARS = 5
+
+
+@dataclass(slots=True)
+class DishStats:
+    """How often a dish was offered and ordered, and its own rating."""
+
+    dish_id: int
+    name: str
+    offered: int = 0
+    ordered: int = 0
+    picked_up: int = 0
+    last_offered: date | None = None
+    last_ordered: date | None = None
+    next_offered: date | None = None
+    rating: int | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return the stats as a JSON-serialisable dict."""
+        return {
+            "dish_id": self.dish_id,
+            "name": self.name,
+            "offered": self.offered,
+            "ordered": self.ordered,
+            "picked_up": self.picked_up,
+            "last_offered": self.last_offered.isoformat()
+            if self.last_offered
+            else None,
+            "last_ordered": self.last_ordered.isoformat()
+            if self.last_ordered
+            else None,
+            "next_offered": self.next_offered.isoformat()
+            if self.next_offered
+            else None,
+            "rating": self.rating,
+        }
 
 
 class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
@@ -69,6 +109,17 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
         self._seen_message_ids: set[int] | None = None
         self._history: dict[date, Pickup] = {}
         self._history_day: date | None = None
+        self._past_days: dict[date, MealDay] = {}
+        self._store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.ratings"
+        )
+        self.ratings: dict[str, dict[str, Any]] = {}
+        self.dishes: dict[int, DishStats] = {}
+
+    async def async_load_ratings(self) -> None:
+        """Load the stored ratings."""
+        stored = await self._store.async_load() or {}
+        self.ratings = dict(stored.get("ratings", {}))
 
     # -- polling -----------------------------------------------------------
 
@@ -98,6 +149,10 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
                             today - timedelta(weeks=weeks_back)
                         )
                     )
+                # A year of menu plans for the dish statistics (one request).
+                self._past_days = await self.client.get_meal_plan(
+                    today - timedelta(days=DISH_HISTORY_DAYS), start - timedelta(days=1)
+                )
                 self._history, self._history_day = history, today
             pickups = {**self._history, **await self.client.get_pickups(today)}
             if slow or previous is None:
@@ -129,7 +184,86 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
             bookings=bookings,
         )
         self._fire_events(previous, data)
+        self.dishes = self._dish_stats(data)
         return data
+
+    # -- dishes and ratings ------------------------------------------------
+
+    def _all_days(self, data: MensaMaxData | None = None) -> dict[date, MealDay]:
+        data = data or self.data
+        return {**self._past_days, **(data.days if data else {})}
+
+    def _dish_stats(self, data: MensaMaxData) -> dict[int, DishStats]:
+        today = dt_util.now().date()
+        stats: dict[int, DishStats] = {}
+        for day, meal_day in sorted(self._all_days(data).items()):
+            for meal in meal_day.meals:
+                if meal.dish_id is None:
+                    continue
+                dish = stats.setdefault(
+                    meal.dish_id, DishStats(meal.dish_id, meal.title)
+                )
+                if day > today:
+                    dish.next_offered = dish.next_offered or day
+                    continue
+                dish.offered += 1
+                dish.last_offered = day
+                if meal.ordered:
+                    dish.ordered += 1
+                    dish.last_ordered = day
+                    dish.picked_up += 1 if meal.picked_up else 0
+        for dish in stats.values():
+            dish.rating = self.rating(dish.dish_id)
+        return stats
+
+    def rating(self, dish_id: int | None) -> int | None:
+        """Return the own rating of a dish."""
+        if dish_id is None:
+            return None
+        entry = self.ratings.get(str(dish_id))
+        return int(entry["stars"]) if entry else None
+
+    def last_eaten_meal(self) -> Meal | None:
+        """Return today's ordered meal, or the most recent one before."""
+        today = dt_util.now().date()
+        days = self._all_days()
+        for day in sorted((d for d in days if d <= today), reverse=True):
+            if days[day].ordered_meals:
+                return days[day].ordered_meals[0]
+        return None
+
+    async def async_rate(self, meal: Meal, stars: int) -> None:
+        """Store (or with 0 remove) the own rating of a meal's dish."""
+        if meal.dish_id is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="no_dish"
+            )
+        if stars <= 0:
+            self.ratings.pop(str(meal.dish_id), None)
+        else:
+            self.ratings[str(meal.dish_id)] = {
+                "stars": min(stars, MAX_STARS),
+                "name": meal.title,
+                "rated": dt_util.now().isoformat(),
+            }
+        await self._store.async_save({"ratings": self.ratings})
+        if dish := self.dishes.get(meal.dish_id):
+            dish.rating = self.rating(meal.dish_id)
+        self.async_update_listeners()
+
+    async def async_meal_for_rating(self, day: date, menu: int | None) -> Meal:
+        """Return the meal of a day to rate: the given menu or the ordered one."""
+        if menu is not None:
+            return await self.async_find_meal(day, menu)
+        days = self._all_days()
+        meal_day = days.get(day) or (await self.async_get_days(day, day)).get(day)
+        if meal_day is None or not meal_day.ordered_meals:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="nothing_ordered",
+                translation_placeholders={"date": day.isoformat()},
+            )
+        return meal_day.ordered_meals[0]
 
     def _fire_events(self, previous: MensaMaxData | None, data: MensaMaxData) -> None:
         ids = {message.id for message in data.messages}

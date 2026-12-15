@@ -104,6 +104,9 @@
       },
       "meals_this_month": {
         "name": "Meals this month"
+      },
+      "dishes": {
+        "name": "Dishes (12 months)"
       }
     },
     "binary_sensor": {
@@ -139,6 +142,19 @@
       },
       "order_week_after_next": {
         "name": "Week after next {weekday} menu {menu}"
+      }
+    },
+    "select": {
+      "rating": {
+        "name": "Rating of last meal",
+        "state": {
+          "none": "Not rated",
+          "1": "★",
+          "2": "★★",
+          "3": "★★★",
+          "4": "★★★★",
+          "5": "★★★★★"
+        }
       }
     }
   },
@@ -187,6 +203,9 @@
     },
     "end_before_start": {
       "message": "The end is before the start."
+    },
+    "no_dish": {
+      "message": "MensaMax has no dish for this meal."
     }
   },
   "services": {
@@ -251,6 +270,28 @@
         "message_id": {
           "name": "Message ID",
           "description": "ID from the message_id attribute of the latest message sensor or from the mensamax_new_message event."
+        }
+      }
+    },
+    "rate_dish": {
+      "name": "Rate dish",
+      "description": "Stores your own star rating for the dish of a day. It applies whenever the dish is offered again.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The MensaMax account."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Day of the meal."
+        },
+        "menu": {
+          "name": "Menu",
+          "description": "Menu number; without it the ordered meal."
+        },
+        "stars": {
+          "name": "Stars",
+          "description": "1 to 5; 0 removes the rating."
         }
       }
     }

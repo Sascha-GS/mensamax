@@ -57,8 +57,10 @@ Es bestellt nichts und speichert das Passwort nicht.
 | Sensor **Ø Abholzeit (30 Tage)** | mittlere Ausgabezeit; Attribute: früheste, späteste, Verlauf der letzten 8 Wochen |
 | Sensor **Nicht abgeholt (30 Tage)** | bestellte, aber nicht ausgegebene Essen; Attribut `dates` |
 | Sensor **Essen diesen Monat** | Anzahl abgerechneter Essen im Monat |
+| Sensor **Gerichte (12 Monate)** | Anzahl verschiedener Hauptgerichte; Attribute `dishes` (wie oft angeboten/bestellt, zuletzt, nächstes Mal, Bewertung) und `rated` |
+| Auswahl **Bewertung letztes Essen** | eigene Sterne 1–5 für das zuletzt bestellte Gericht; gilt jedes Mal, wenn es wieder angeboten wird (gespeichert in Home Assistant) |
 | Sensor **Stornofrist heute** | bis wann das heutige Essen storniert werden kann (Frist kommt von MensaMax) |
-| Schalter **Diese/Nächste/Übernächste Woche Mo–Fr Menü 1, 2 …** | an = bestellt, aus = storniert; ein anderes Menü am selben Tag wird dabei getauscht. Nicht verfügbar, wenn an dem Tag nichts angeboten wird |
+| Schalter **Diese/Nächste/Übernächste Woche Mo–Fr Menü 1, 2 …** | an = bestellt, aus = storniert; ein anderes Menü am selben Tag wird dabei getauscht. Nicht verfügbar, wenn an dem Tag nichts angeboten wird. Attribute: Gericht, eigene Bewertung, wie oft angeboten/bestellt |
 | Knopf **Heute abbestellen** | storniert das heutige Essen (z. B. bei Krankheit); nur bis zur Stornofrist verfügbar |
 | Kalender **Bestellungen** | bestellte Essen |
 | Kalender **Speiseplan** | alle angebotenen Menüs |
@@ -94,6 +96,7 @@ automation:
 | `mensamax.order_meal` | `config_entry_id`, `date`, `menu` (Nummer) | prüft Bestellschluss und ob schon ein anderes Menü bestellt ist |
 | `mensamax.cancel_meal` | `config_entry_id`, `date` | prüft die Stornofrist |
 | `mensamax.get_menu` | `config_entry_id`, `start`, `end` | gibt den Speiseplan als Antwort zurück (max. 31 Tage) |
+| `mensamax.rate_dish` | `config_entry_id`, `date`, `menu` (optional), `stars` (0–5) | eigene Bewertung eines Gerichts; 0 löscht sie |
 | `mensamax.mark_message_read` | `config_entry_id`, `message_id` | markiert eine Mitteilung im Portal als gelesen |
 
 ```yaml

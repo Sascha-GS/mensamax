@@ -43,6 +43,17 @@ def auto_enable_custom_integrations(enable_custom_integrations):
     return
 
 
+# Spaghetti comes again in eight days (as "Fisch" would otherwise).
+DISH_IDS = {
+    "Spaghetti": 900,
+    "Falafel": 901,
+    "Hähnchen": 902,
+    "Auflauf": 903,
+    "Fisch": 900,
+    "Knödel": 905,
+}
+
+
 def make_meal(
     meal_id: int,
     day,
@@ -70,6 +81,7 @@ def make_meal(
         issued_quantity=1 if picked_up else 0,
         order_deadline=order_deadline,
         cancel_deadline=cancel_deadline,
+        dish_id=DISH_IDS.get(title),
     )
 
 

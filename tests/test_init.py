@@ -560,3 +560,72 @@ async def test_pickup_statistics(
     missed = _state(hass, "sensor", "not_picked_up")
     assert int(missed.state) >= 4
     assert mock_client.get_pickups.await_count == 9
+
+
+async def test_dishes_and_ratings(
+    hass: HomeAssistant,
+    mock_client: MagicMock,
+    mock_entry: MockConfigEntry,
+    freezer,
+    hass_storage,
+) -> None:
+    """Own ratings are stored per dish and shown wherever it comes again."""
+    freezer.move_to("2027-01-05 13:00:00+01:00")  # Tuesday
+    await _setup(hass, mock_entry)
+    registry = er.async_get(hass)
+
+    def entity(platform: str, key: str) -> str:
+        entity_id = registry.async_get_entity_id(
+            platform, DOMAIN, f"mensahome.de_gs124_4711_{key}"
+        )
+        assert entity_id, key
+        return entity_id
+
+    rating = entity("select", "rating")
+    state = hass.states.get(rating)
+    assert state.state == "none"
+    assert state.attributes["meal"] == "Spaghetti"
+
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": rating, "option": "5"}, blocking=True
+    )
+    assert hass.states.get(rating).state == "5"
+    stored = hass_storage[f"mensamax.{mock_entry.entry_id}.ratings"]["data"]
+    assert stored["ratings"]["900"]["stars"] == 5
+
+    # The dish (id 900) is offered again next week as menu 1 on Wednesday.
+    again = hass.states.get(entity("switch", "order_next_week_2_1"))
+    assert again.attributes["rating"] == 5
+    assert again.attributes["times_ordered"] >= 1
+
+    dishes = hass.states.get(entity("sensor", "dishes"))
+    assert int(dishes.state) == 5
+    assert dishes.attributes["rated"][0]["name"] == "Spaghetti"
+
+    result = await hass.services.async_call(
+        DOMAIN,
+        "rate_dish",
+        {
+            "config_entry_id": mock_entry.entry_id,
+            "date": "2027-01-06",
+            "menu": 2,
+            "stars": 2,
+        },
+        blocking=True,
+        return_response=True,
+    )
+    assert result["meal"] == "Auflauf"
+    await hass.services.async_call(
+        DOMAIN,
+        "rate_dish",
+        {"config_entry_id": mock_entry.entry_id, "date": "2027-01-05", "stars": 0},
+        blocking=True,
+    )
+    assert hass.states.get(rating).state == "none"
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN,
+            "rate_dish",
+            {"config_entry_id": mock_entry.entry_id, "date": "2027-01-13", "stars": 3},
+            blocking=True,
+        )

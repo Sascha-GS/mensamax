@@ -25,6 +25,7 @@ MESSAGES_KEPT: Final = 20
 # Weeks of past orders read for the pick-up statistics.
 HISTORY_WEEKS: Final = 8
 STATS_DAYS: Final = 30
+DISH_HISTORY_DAYS: Final = 365
 
 EVENT_NEW_MESSAGE: Final = f"{DOMAIN}_new_message"
 EVENT_MEAL_PICKED_UP: Final = f"{DOMAIN}_meal_picked_up"
@@ -40,3 +41,5 @@ SERVICE_ORDER_MEAL: Final = "order_meal"
 SERVICE_CANCEL_MEAL: Final = "cancel_meal"
 SERVICE_GET_MENU: Final = "get_menu"
 SERVICE_MARK_MESSAGE_READ: Final = "mark_message_read"
+SERVICE_RATE_DISH: Final = "rate_dish"
+ATTR_STARS: Final = "stars"

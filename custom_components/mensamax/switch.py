@@ -120,8 +120,15 @@ class MensaMaxMealSwitch(MensaMaxEntity, SwitchEntity):
                     "cancel_deadline": meal.cancel_deadline.isoformat()
                     if meal.cancel_deadline
                     else None,
+                    "rating": self.coordinator.rating(meal.dish_id),
                 }
             )
+            if dish := self.coordinator.dishes.get(meal.dish_id or -1):
+                attributes["times_offered"] = dish.offered
+                attributes["times_ordered"] = dish.ordered
+                attributes["last_ordered"] = (
+                    dish.last_ordered.isoformat() if dish.last_ordered else None
+                )
         return attributes
 
     async def async_turn_on(self, **kwargs: Any) -> None:

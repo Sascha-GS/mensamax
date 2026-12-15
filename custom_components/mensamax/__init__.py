@@ -19,6 +19,7 @@ PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
     Platform.CALENDAR,
+    Platform.SELECT,
     Platform.SENSOR,
     Platform.SWITCH,
 ]
@@ -62,6 +63,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MensaMaxConfigEntry) -> 
         ) from err
 
     coordinator = MensaMaxCoordinator(hass, entry, client)
+    await coordinator.async_load_ratings()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 

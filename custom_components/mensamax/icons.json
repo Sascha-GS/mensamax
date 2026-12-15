@@ -42,6 +42,9 @@
       },
       "meals_this_month": {
         "default": "mdi:counter"
+      },
+      "dishes": {
+        "default": "mdi:food-variant"
       }
     },
     "binary_sensor": {
@@ -93,6 +96,11 @@
           "on": "mdi:food"
         }
       }
+    },
+    "select": {
+      "rating": {
+        "default": "mdi:star-outline"
+      }
     }
   },
   "services": {
@@ -107,6 +115,9 @@
     },
     "mark_message_read": {
       "service": "mdi:email-open-outline"
+    },
+    "rate_dish": {
+      "service": "mdi:star"
     }
   }
 }

@@ -77,6 +77,7 @@ class Meal:
     issued_quantity: int
     order_deadline: datetime | None
     cancel_deadline: datetime | None
+    dish_id: int | None = None
 
     @property
     def ordered(self) -> bool:
@@ -115,6 +116,7 @@ class Meal:
             "picked_up": self.picked_up,
             "order_deadline": _iso(self.order_deadline),
             "cancel_deadline": _iso(self.cancel_deadline),
+            "dish_id": self.dish_id,
         }
 
 
@@ -201,7 +203,7 @@ _MENU_FIELDS = """
   id datum reihenfolge meinPreis meineMaxBestellbareMenge meinSpeiseplanShow
   menuegruppe { id bezeichnung }
   vorspeisen { bezeichnung }
-  hauptspeisen { bezeichnung vegetarisch }
+  hauptspeisen { id bezeichnung vegetarisch }
   nachspeisen { bezeichnung }
   meineBestellung { anzahl anzahlAusgegeben }
   fristen { bestellungBis abbestellungBis }
@@ -748,6 +750,7 @@ class MensaMaxClient:
         order = raw.get("meineBestellung") or {}
         deadlines = raw.get("fristen") or {}
         mains = raw.get("hauptspeisen") or []
+        first = mains[0] if mains and mains[0] else {}
         return Meal(
             id=int(raw["id"]),
             day=day,
@@ -764,6 +767,7 @@ class MensaMaxClient:
             issued_quantity=int(order.get("anzahlAusgegeben") or 0),
             order_deadline=parse_datetime(deadlines.get("bestellungBis")),
             cancel_deadline=parse_datetime(deadlines.get("abbestellungBis")),
+            dish_id=int(first["id"]) if first.get("id") else None,
         )
 
     async def get_pickups(self, day: date) -> dict[date, Pickup]:

@@ -104,6 +104,9 @@
       },
       "meals_this_month": {
         "name": "Essen diesen Monat"
+      },
+      "dishes": {
+        "name": "Gerichte (12 Monate)"
       }
     },
     "binary_sensor": {
@@ -139,6 +142,19 @@
       },
       "order_week_after_next": {
         "name": "Übernächste Woche {weekday} Menü {menu}"
+      }
+    },
+    "select": {
+      "rating": {
+        "name": "Bewertung letztes Essen",
+        "state": {
+          "none": "Nicht bewertet",
+          "1": "★",
+          "2": "★★",
+          "3": "★★★",
+          "4": "★★★★",
+          "5": "★★★★★"
+        }
       }
     }
   },
@@ -187,6 +203,9 @@
     },
     "end_before_start": {
       "message": "Das Ende liegt vor dem Anfang."
+    },
+    "no_dish": {
+      "message": "Zu diesem Essen kennt MensaMax kein Gericht."
     }
   },
   "services": {
@@ -251,6 +270,28 @@
         "message_id": {
           "name": "Mitteilungs-ID",
           "description": "ID aus dem Attribut message_id des Sensors „Neueste Mitteilung“ oder aus dem Ereignis mensamax_new_message."
+        }
+      }
+    },
+    "rate_dish": {
+      "name": "Gericht bewerten",
+      "description": "Speichert eure eigene Bewertung (Sterne) für das Gericht eines Tages. Sie gilt für jedes Mal, wenn das Gericht wieder angeboten wird.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Das MensaMax-Konto."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Tag des Essens."
+        },
+        "menu": {
+          "name": "Menü",
+          "description": "Nummer des Menüs; ohne Angabe das bestellte Essen."
+        },
+        "stars": {
+          "name": "Sterne",
+          "description": "1 bis 5; 0 löscht die Bewertung."
         }
       }
     }
