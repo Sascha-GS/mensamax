@@ -28,12 +28,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 def create_client(hass: HomeAssistant, data: dict) -> MensaMaxClient:
-    """Create a client with its own session and cookie jar.
-
-    The caller closes the session with ``client.close()``.
-    """
+    """Create a client with its own session and cookie jar."""
     return MensaMaxClient(
-        async_create_clientsession(hass, auto_cleanup=False),
+        async_create_clientsession(hass),
         data[CONF_HOST],
         data[CONF_PROJECT],
         data[CONF_FACILITY],
@@ -45,7 +42,6 @@ def create_client(hass: HomeAssistant, data: dict) -> MensaMaxClient:
 async def async_setup_entry(hass: HomeAssistant, entry: MensaMaxConfigEntry) -> bool:
     """Set up MensaMax from a config entry."""
     client = create_client(hass, dict(entry.data))
-    entry.async_on_unload(client.close)
     try:
         await client.login()
     except MensaMaxAuthError as err:

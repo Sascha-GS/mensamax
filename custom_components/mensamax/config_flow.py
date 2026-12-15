@@ -95,8 +95,6 @@ class MensaMaxConfigFlow(ConfigFlow, domain=DOMAIN):
         except Exception:
             _LOGGER.exception("Unexpected error while connecting to MensaMax")
             return None, {"base": "unknown"}
-        finally:
-            await client.close()
         return account, {}
 
     async def async_step_user(

@@ -270,6 +270,13 @@ _SCRIPT_REDIRECT = re.compile(
     r"location(?:\.href)?\s*=\s*['\"]([^'\"]+)['\"]", re.IGNORECASE
 )
 
+_DEFAULT_FIELDS = {
+    "project": "tbxProjekt",
+    "facility": "tbxEinrichtung",
+    "username": "tbxBenutzername",
+    "password": "tbxKennwort",
+}
+
 _TITLE = re.compile(r"<title[^>]*>([^<]*)</title>", re.IGNORECASE)
 
 _AUTH_HINTS = ("auth", "not authorized", "nicht angemeldet", "unauthorized")
@@ -324,22 +331,64 @@ def token_expiry(token: str) -> datetime | None:
 
 
 class _FormParser(HTMLParser):
-    """Collect the inputs of the login form and any visible error text."""
+    """Collect the inputs of the login form and any visible error text.
+
+    ASP.NET may prefix field names (``ctl00$main$tbxKennwort``), so the fields
+    are found by the end of their name or id.
+    """
+
+    FIELDS = {
+        "project": ("tbxprojekt", "projekt"),
+        "facility": ("tbxeinrichtung", "einrichtung"),
+        "username": ("tbxbenutzername", "benutzername", "username", "login"),
+        "password": ("tbxkennwort", "kennwort", "passwort", "password"),
+    }
 
     def __init__(self) -> None:
         super().__init__()
         self.inputs: dict[str, str] = {}
-        self.has_login_form = False
+        self.fields: dict[str, str] = {}
+        self.submit: tuple[str, str] | None = None
+        self.names: list[str] = []
         self.errors: list[str] = []
         self._capture_error = 0
+
+    @property
+    def has_login_form(self) -> bool:
+        """Return True if a password field was found."""
+        return "password" in self.fields
+
+    def _match(self, name: str, ident: str, kind: str) -> str | None:
+        keys = (name.lower().rsplit("$", 1)[-1], ident.lower().rsplit("_", 1)[-1])
+        if kind == "password":
+            return "password"
+        for key_name, suffixes in self.FIELDS.items():
+            if key_name != "password" and any(
+                key.endswith(suffix) for key in keys for suffix in suffixes
+            ):
+                return key_name
+        return None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attr = {key: value or "" for key, value in attrs}
         if tag == "input" and attr.get("name"):
-            if attr["name"] == "tbxKennwort":
-                self.has_login_form = True
-            if attr.get("type", "text").lower() in ("hidden", "text", "password"):
-                self.inputs[attr["name"]] = attr.get("value", "")
+            name = attr["name"]
+            kind = attr.get("type", "text").lower()
+            self.names.append(f"{name}:{kind}")
+            if kind in ("hidden", "text", "password", "email"):
+                self.inputs[name] = attr.get("value", "")
+                if kind != "hidden" and (
+                    key_name := self._match(name, attr.get("id", ""), kind)
+                ):
+                    self.fields.setdefault(key_name, name)
+            elif (
+                kind == "submit"
+                and self.submit is None
+                and (
+                    "login" in name.lower() or "anmeld" in attr.get("value", "").lower()
+                )
+            ):
+                self.submit = (name, attr.get("value", ""))
         if tag in ("span", "div", "p") and (
             "error" in attr.get("class", "").lower()
             or "fehler" in attr.get("id", "").lower()
@@ -397,10 +446,6 @@ class MensaMaxClient:
         self._login_lock = asyncio.Lock()
         self.person_id: str | None = None
 
-    async def close(self) -> None:
-        """Close the HTTP session."""
-        await self._session.close()
-
     # -- authentication ----------------------------------------------------
 
     @property
@@ -430,19 +475,21 @@ class MensaMaxClient:
             title = _TITLE.search(page)
             raise MensaMaxConnectionError(
                 "Login page has an unexpected layout"
-                f" ({title.group(1).strip() if title else len(page)})"
+                f" ({title.group(1).strip() if title else len(page)};"
+                f" fields: {', '.join(form.names) or 'none'})"
             )
 
         data = dict(form.inputs)
-        data.update(
-            {
-                "tbxProjekt": self._project,
-                "tbxEinrichtung": self._facility,
-                "tbxBenutzername": self._username,
-                "tbxKennwort": self._password,
-                "btnLogin": "Anmelden",
-            }
-        )
+        values = {
+            "project": self._project,
+            "facility": self._facility,
+            "username": self._username,
+            "password": self._password,
+        }
+        for key_name, value in values.items():
+            data[form.fields.get(key_name, _DEFAULT_FIELDS[key_name])] = value
+        submit_name, submit_value = form.submit or ("btnLogin", "Anmelden")
+        data[submit_name] = submit_value or "Anmelden"
         data.setdefault("hdfLanguage", "german")
         response = await self._request_text("POST", login_url, data=data)
         if not self._token and not _parse_form(response).has_login_form:
@@ -457,7 +504,7 @@ class MensaMaxClient:
                 _LOGGER.debug("Login needs a second step, posting it back")
                 data = dict(second.inputs)
                 data["btnCheck"] = ""
-                data.pop("tbxKennwort", None)
+                data.pop(form.fields.get("password", "tbxKennwort"), None)
                 response = await self._request_text("POST", login_url, data=data)
                 second = _parse_form(response)
             if not self._token:

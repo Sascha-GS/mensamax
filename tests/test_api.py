@@ -472,5 +472,41 @@ async def test_token_set_after_script_redirect(aiohttp_server, socket_enabled) -
     )
     await client.login()
     assert visited == ["/mensamax/index.aspx"]
-    await client.close()
-    assert session.closed
+    await session.close()
+
+
+async def test_prefixed_field_names(aiohttp_server, socket_enabled) -> None:
+    """ASP.NET-prefixed field names are recognised."""
+    posted: dict[str, str] = {}
+    page = (
+        '<form><input type="hidden" name="__VIEWSTATE" value="v" />'
+        '<input name="ctl00$main$tbxProjekt" id="main_tbxProjekt" type="text" />'
+        '<input name="ctl00$main$tbxEinrichtung" type="text" />'
+        '<input name="ctl00$main$tbxBenutzername" type="text" />'
+        '<input name="ctl00$main$tbxKennwort" type="password" />'
+        '<input type="submit" name="ctl00$main$btnLogin" value="Anmelden" /></form>'
+    )
+
+    async def login_post(request: web.Request) -> web.Response:
+        posted.update(await request.post())
+        response = web.Response(text="ok")
+        response.set_cookie("mm_token", make_token(), path="/")
+        return response
+
+    app = web.Application()
+    app.router.add_get(
+        "/Login.aspx", lambda r: web.Response(text=page, content_type="text/html")
+    )
+    app.router.add_post("/Login.aspx", login_post)
+    server = await aiohttp_server(app)
+    async with ClientSession() as session:
+        client = MensaMaxClient(
+            session, f"http://localhost:{server.port}", "P", "E", "U", "geheim"
+        )
+        await client.login()
+    assert posted["ctl00$main$tbxProjekt"] == "P"
+    assert posted["ctl00$main$tbxEinrichtung"] == "E"
+    assert posted["ctl00$main$tbxBenutzername"] == "U"
+    assert posted["ctl00$main$tbxKennwort"] == "geheim"
+    assert posted["ctl00$main$btnLogin"] == "Anmelden"
+    assert posted["__VIEWSTATE"] == "v"
