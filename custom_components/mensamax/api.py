@@ -854,26 +854,23 @@ class MensaMaxClient:
     async def cancel_meal(self, meal_id: int, quantity: int = 1) -> None:
         """Cancel an ordered meal of the logged-in person.
 
-        If the portal refuses the cancel request, setting the order to a
-        quantity of zero is tried as a second way.
+        The portal's cancel mutation fails with an internal quantity check,
+        so the order is set to a quantity of zero. The cancel mutation is
+        only tried if that is refused.
         """
         data = await self.graphql(
-            MUTATION_CANCEL, {"menueId": str(meal_id), "anzahl": quantity}
+            MUTATION_ORDER,
+            {"menueId": str(meal_id), "anzahl": 0, "token": str(uuid.uuid4())},
         )
         try:
-            self._check_answer(data.get("meinEssenAbbestellen"))
+            self._check_answer(data.get("meinEssenBestellen"))
         except MensaMaxOrderError as err:
-            _LOGGER.warning(
-                "Cancelling menu %s was refused (%s), setting it to zero instead",
-                meal_id,
-                err,
-            )
+            _LOGGER.debug("Setting menu %s to zero was refused (%s)", meal_id, err)
             data = await self.graphql(
-                MUTATION_ORDER,
-                {"menueId": str(meal_id), "anzahl": 0, "token": str(uuid.uuid4())},
+                MUTATION_CANCEL, {"menueId": str(meal_id), "anzahl": quantity}
             )
             try:
-                self._check_answer(data.get("meinEssenBestellen"))
+                self._check_answer(data.get("meinEssenAbbestellen"))
             except MensaMaxOrderError:
                 raise err from None
 

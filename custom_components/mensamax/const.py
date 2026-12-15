@@ -19,13 +19,13 @@ SLOW_UPDATE_EVERY: Final = 4
 
 # Days of the menu plan kept in memory, counted from the Monday of this week.
 PLAN_DAYS_BEFORE: Final = 7
-PLAN_DAYS_AFTER: Final = 35
+PLAN_DAYS_AFTER: Final = 13 * 7 - 1
 
 MESSAGES_KEPT: Final = 5
 # Weeks of past orders read for the pick-up statistics.
 HISTORY_WEEKS: Final = 8
 VIEW_WEEKS_BACK: Final = 52
-VIEW_WEEKS_AHEAD: Final = 4
+VIEW_WEEKS_AHEAD: Final = 12
 STATS_DAYS: Final = 30
 DISH_HISTORY_DAYS: Final = 365
 

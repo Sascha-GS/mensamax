@@ -44,6 +44,7 @@ from .const import (
     PLAN_DAYS_BEFORE,
     SLOW_UPDATE_EVERY,
     UPDATE_INTERVAL,
+    VIEW_WEEKS_AHEAD,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -200,6 +201,19 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
         return (
             today - timedelta(days=today.weekday()) + timedelta(weeks=self.view_offset)
         )
+
+    def weeks_planned(self) -> int:
+        """Return how many weeks ahead the portal already offers meals."""
+        today = dt_util.now().date()
+        monday = today - timedelta(days=today.weekday())
+        offered = [
+            day
+            for day, meal_day in (self.data.days if self.data else {}).items()
+            if meal_day.meals and day >= monday
+        ]
+        if not offered:
+            return 1
+        return max(1, min(VIEW_WEEKS_AHEAD, (max(offered) - monday).days // 7))
 
     def set_view_offset(self, offset: int) -> None:
         """Show another week in the week plan entities."""

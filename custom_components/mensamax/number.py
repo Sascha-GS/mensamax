@@ -52,6 +52,11 @@ class MensaMaxWeekNumber(MensaMaxEntity, NumberEntity):
         )
 
     @property
+    def native_max_value(self) -> float:
+        """Return the last week the portal already offers meals for."""
+        return max(self.coordinator.weeks_planned(), self.coordinator.view_offset)
+
+    @property
     def native_value(self) -> int:
         """Return the shown week relative to the current one."""
         return self.coordinator.view_offset
