@@ -264,8 +264,8 @@ mutation MensaMaxOrder($menueId: ID, $anzahl: Int, $token: String!) {
 """
 
 MUTATION_CANCEL = """
-mutation MensaMaxCancel($personId: ID, $menueId: ID, $anzahl: Int) {
-  essenAbbestellen(personId: $personId, menueId: $menueId, anzahl: $anzahl) {
+mutation MensaMaxCancel($menueId: ID, $anzahl: Int) {
+  meinEssenAbbestellen(menueId: $menueId, anzahl: $anzahl) {
     error message
   }
 }
@@ -852,14 +852,11 @@ class MensaMaxClient:
         self._check_answer(data.get("meinEssenBestellen"))
 
     async def cancel_meal(self, meal_id: int, quantity: int = 1) -> None:
-        """Cancel an ordered meal."""
-        if not self.person_id:
-            await self.get_account()
+        """Cancel an ordered meal of the logged-in person."""
         data = await self.graphql(
-            MUTATION_CANCEL,
-            {"personId": self.person_id, "menueId": str(meal_id), "anzahl": quantity},
+            MUTATION_CANCEL, {"menueId": str(meal_id), "anzahl": quantity}
         )
-        self._check_answer(data.get("essenAbbestellen"))
+        self._check_answer(data.get("meinEssenAbbestellen"))
 
     async def mark_message_read(self, message_id: int) -> None:
         """Mark a message as read."""

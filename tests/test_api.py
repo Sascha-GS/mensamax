@@ -358,8 +358,11 @@ async def test_pickups_bookings_cancel_and_read(portal: FakePortal) -> None:
                     }
                 }
             )
-        if "essenAbbestellen" in query:
-            return web.json_response({"data": {"essenAbbestellen": {"error": False}}})
+        if "meinEssenAbbestellen" in query:
+            assert "personId" not in query
+            return web.json_response(
+                {"data": {"meinEssenAbbestellen": {"error": False}}}
+            )
         if "mitteilungAlsGelesenMarkieren" in query:
             return web.json_response(
                 {"data": {"mitteilungAlsGelesenMarkieren": {"id": 2}}}
@@ -379,10 +382,8 @@ async def test_pickups_bookings_cancel_and_read(portal: FakePortal) -> None:
         assert pickups[date(2026, 12, 7)].issued_at.hour == 12
         bookings = await client.get_bookings(date(2026, 12, 1), date(2026, 12, 31))
         assert [b.type for b in bookings] == ["DEPOSIT", "MENU"]
-        client.person_id = None
         client._graphql_once = _direct(client, extra, fallback=original)
         await client.cancel_meal(5731)
-        assert portal.queries[-1]["variables"]["personId"] == "4711"
         await client.mark_message_read(2)
         assert portal.queries[-1]["variables"]["id"] == "2"
 
