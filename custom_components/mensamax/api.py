@@ -429,6 +429,35 @@ class _FormParser(HTMLParser):
             self.errors.append(data.strip())
 
 
+class _TextParser(HTMLParser):
+    """Collect the visible text of a page (no scripts, styles or inputs)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.parts: list[str] = []
+        self._skip = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in ("script", "style", "noscript", "title"):
+            self._skip += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in ("script", "style", "noscript", "title") and self._skip:
+            self._skip -= 1
+
+    def handle_data(self, data: str) -> None:
+        if not self._skip and (text := " ".join(data.split())):
+            self.parts.append(text)
+
+
+def visible_text(html: str, limit: int = 600) -> str:
+    """Return the visible text of a page, shortened."""
+    parser = _TextParser()
+    parser.feed(html)
+    text = " | ".join(parser.parts)
+    return text[:limit]
+
+
 def _parse_form(html: str) -> _FormParser:
     parser = _FormParser()
     parser.feed(html)
@@ -495,6 +524,7 @@ class MensaMaxClient:
         self._session.cookie_jar.clear_domain(self._base.host or "")
         page = await self._request_text("GET", login_url)
         form = _parse_form(page)
+        trace = [f"first page fields: {len(form.names)}"]
         if form.has_check_step:
             # In a browser a script sets hdfCheck and posts the page back once
             # before the login is accepted; do the same.
@@ -503,6 +533,10 @@ class MensaMaxClient:
             data["btnCheck"] = ""
             page = await self._request_text("POST", login_url, data=data)
             form = _parse_form(page)
+            trace.append(
+                "check step done, fields: "
+                + ",".join(name.split(":")[0] for name in form.names)
+            )
         if not form.has_login_form:
             title = _TITLE.search(page)
             raise MensaMaxConnectionError(
@@ -549,6 +583,16 @@ class MensaMaxClient:
             else:
                 cookies = self._session.cookie_jar.filter_cookies(self._base)
                 reason = f"no token received (cookies: {', '.join(cookies) or 'none'})"
+            cookies = ", ".join(self._session.cookie_jar.filter_cookies(self._base))
+            _LOGGER.warning(
+                "MensaMax login refused (%s). Steps: %s. Posted: %s. Cookies: %s."
+                " Page text: %s",
+                reason,
+                "; ".join(trace),
+                ",".join(k for k in data if not k.startswith("__")),
+                cookies or "none",
+                visible_text(response),
+            )
             raise MensaMaxAuthError(f"Login failed: {reason}")
 
         self._token_expiry = token_expiry(self._token or "")
