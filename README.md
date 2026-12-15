@@ -73,7 +73,7 @@ lässt sich im Dashboard einrichten, z. B. mit einer Kachel und
 
 ## Ereignisse
 
-* `mensamax_new_message`: neue Mitteilung (`message_id`, `title`, `text`)
+* `mensamax_new_message`: neue Mitteilung (`message_id`, `title`, `text`, `created`, `routine`). `routine` ist `true`, wenn die Mitteilung eine frühere wortgleich wiederholt (Daten und Zahlen zählen nicht), z. B. die wöchentliche Bestellfrist-Erinnerung. Steht etwas Neues oder Zusätzliches drin, ist es `false`.
 * `mensamax_meal_picked_up`: Essen ausgegeben (`date`, `menu`, `meal`, `issued_at`)
 
 ```yaml
@@ -96,6 +96,7 @@ automation:
 | `mensamax.order_meal` | `config_entry_id`, `date`, `menu` (Nummer) | prüft Bestellschluss und ob schon ein anderes Menü bestellt ist |
 | `mensamax.cancel_meal` | `config_entry_id`, `date` | prüft die Stornofrist |
 | `mensamax.get_menu` | `config_entry_id`, `start`, `end` | gibt den Speiseplan als Antwort zurück (max. 31 Tage) |
+| `mensamax.get_messages` | `config_entry_id`, `search`, `limit`, `only_special` | gibt die Mitteilungen zurück, neueste zuerst; optional mit Suchbegriff oder nur die besonderen (keine Routine-Wiederholungen) |
 | `mensamax.rate_dish` | `entity_id` (Menü-Schalter) oder `config_entry_id` + `date` (+ `menu`), `stars` (0–5) | eigene Bewertung eines Gerichts; 0 löscht sie |
 | `mensamax.mark_message_read` | `config_entry_id`, `message_id` | markiert eine Mitteilung im Portal als gelesen |
 

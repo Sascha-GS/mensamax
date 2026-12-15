@@ -293,6 +293,49 @@ async def test_diagnostics_events_calendar(
     await coordinator.async_refresh()
     await hass.async_block_till_done()
     assert [e.data["message_id"] for e in events] == [2]
+    assert events[0].data["routine"] is False
+
+    # A weekly reminder that only differs in its dates is routine,
+    # one with an extra sentence is not.
+    earlier = now - timedelta(days=7)
+    mock_client.get_messages.return_value = [
+        Message(
+            5,
+            "Erinnerung!",
+            "Bitte bis 11.01. bestellen. Achtung: neue Preise!",
+            now,
+            None,
+        ),
+        Message(4, "Erinnerung!", "<p>Bitte bis 11.01. bestellen.</p>", now, None),
+        Message(3, "Erinnerung!", "Bitte bis 04.01. bestellen.", earlier, None),
+        Message(1, "Ferien", "Die Mensa ist geschlossen.", earlier, None),
+    ]
+    coordinator._force_slow = True
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    routine = {e.data["message_id"]: e.data["routine"] for e in events[1:]}
+    assert routine == {3: False, 4: True, 5: False}
+
+    response = await hass.services.async_call(
+        DOMAIN,
+        "get_messages",
+        {"config_entry_id": mock_entry.entry_id, "search": "bestellen", "limit": 5},
+        blocking=True,
+        return_response=True,
+    )
+    assert [m["id"] for m in response["messages"]] == [5, 4, 3]
+    response = await hass.services.async_call(
+        DOMAIN,
+        "get_messages",
+        {"config_entry_id": mock_entry.entry_id, "only_special": True},
+        blocking=True,
+        return_response=True,
+    )
+    assert [m["id"] for m in response["messages"]] == [5, 3, 1]
+    latest = hass.states.get("sensor.matteo_neueste_mitteilung") or next(
+        s for s in hass.states.async_all("sensor") if "recent" in s.attributes
+    )
+    assert [m["id"] for m in latest.attributes["recent"]] == [5, 4, 3, 1]
 
     calendar = er.async_get(hass).async_get_entity_id(
         "calendar", DOMAIN, "mensahome.de_gs124_4711_menu_plan"

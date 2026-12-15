@@ -299,6 +299,16 @@ SENSORS: tuple[MensaMaxSensorDescription, ...] = (
                 "text": msg.text[:MAX_TEXT],
                 "created": msg.created.isoformat() if msg.created else None,
                 "read": msg.read is not None,
+                "routine": msg.id in c.routine_ids,
+                "recent": [
+                    {
+                        "id": m.id,
+                        "title": m.title,
+                        "created": m.created.isoformat() if m.created else None,
+                        "routine": m.id in c.routine_ids,
+                    }
+                    for m in c.recent_messages()
+                ],
             }
             if (msg := c.latest_message)
             else {}

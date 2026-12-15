@@ -113,6 +113,9 @@
     "get_menu": {
       "service": "mdi:food-variant"
     },
+    "get_messages": {
+      "service": "mdi:email-search-outline"
+    },
     "mark_message_read": {
       "service": "mdi:email-open-outline"
     },

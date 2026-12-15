@@ -21,13 +21,17 @@ from .const import (
     ATTR_CONFIG_ENTRY_ID,
     ATTR_DATE,
     ATTR_END,
+    ATTR_LIMIT,
     ATTR_MENU,
     ATTR_MESSAGE_ID,
+    ATTR_ONLY_SPECIAL,
+    ATTR_SEARCH,
     ATTR_STARS,
     ATTR_START,
     DOMAIN,
     SERVICE_CANCEL_MEAL,
     SERVICE_GET_MENU,
+    SERVICE_GET_MESSAGES,
     SERVICE_MARK_MESSAGE_READ,
     SERVICE_ORDER_MEAL,
     SERVICE_RATE_DISH,
@@ -72,6 +76,17 @@ MESSAGE_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
         vol.Required(ATTR_MESSAGE_ID): vol.Coerce(int),
+    }
+)
+
+GET_MESSAGES_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
+        vol.Optional(ATTR_SEARCH): cv.string,
+        vol.Optional(ATTR_LIMIT, default=10): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=200)
+        ),
+        vol.Optional(ATTR_ONLY_SPECIAL, default=False): cv.boolean,
     }
 )
 
@@ -172,6 +187,16 @@ async def _rate(call: ServiceCall) -> ServiceResponse:
     )
 
 
+async def _get_messages(call: ServiceCall) -> ServiceResponse:
+    coordinator = get_coordinator(call.hass, call.data[ATTR_CONFIG_ENTRY_ID])
+    messages = coordinator.find_messages(
+        call.data.get(ATTR_SEARCH),
+        call.data[ATTR_LIMIT],
+        call.data[ATTR_ONLY_SPECIAL],
+    )
+    return {"messages": [coordinator.message_as_dict(m) for m in messages]}
+
+
 async def _mark_read(call: ServiceCall) -> None:
     coordinator = get_coordinator(call.hass, call.data[ATTR_CONFIG_ENTRY_ID])
     await coordinator.async_mark_message_read(call.data[ATTR_MESSAGE_ID])
@@ -199,6 +224,13 @@ def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_GET_MENU,
         _get_menu,
         schema=GET_MENU_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_GET_MESSAGES,
+        _get_messages,
+        schema=GET_MESSAGES_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
     hass.services.async_register(

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Coroutine
 from dataclasses import dataclass, replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import logging
+import re
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -107,6 +108,7 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
         self._update_count = 0
         self._force_slow = True
         self._seen_message_ids: set[int] | None = None
+        self.routine_ids: set[int] = set()
         self._history: dict[date, Pickup] = {}
         self._history_day: date | None = None
         self._past_days: dict[date, MealDay] = {}
@@ -156,7 +158,7 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
                 self._history, self._history_day = history, today
             pickups = {**self._history, **await self.client.get_pickups(today)}
             if slow or previous is None:
-                messages = (await self.client.get_messages())[:MESSAGES_KEPT]
+                messages = await self.client.get_messages()
                 bookings = await self.client.get_bookings(
                     today.replace(day=1) - timedelta(days=62), today
                 )
@@ -183,6 +185,7 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
             messages=messages,
             bookings=bookings,
         )
+        self.routine_ids = routine_message_ids(data.messages)
         self._fire_events(previous, data)
         self.dishes = self._dish_stats(data)
         return data
@@ -295,6 +298,10 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
                         "message_id": message.id,
                         "title": message.title,
                         "text": message.text,
+                        "created": (
+                            message.created.isoformat() if message.created else None
+                        ),
+                        "routine": message.id in self.routine_ids,
                     },
                 )
             self._seen_message_ids |= ids
@@ -364,6 +371,34 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
             key=lambda p: p.day,
             reverse=True,
         )
+
+    def recent_messages(self, count: int = MESSAGES_KEPT) -> list[Message]:
+        """Return the newest messages."""
+        return self.data.messages[:count] if self.data else []
+
+    def message_as_dict(self, message: Message) -> dict[str, Any]:
+        """Return a message as a dictionary."""
+        return {
+            "id": message.id,
+            "title": message.title,
+            "text": message.text,
+            "created": message.created.isoformat() if message.created else None,
+            "read": message.read is not None,
+            "routine": message.id in self.routine_ids,
+        }
+
+    def find_messages(
+        self, search: str | None, limit: int, only_special: bool
+    ) -> list[Message]:
+        """Return messages matching a search term, newest first."""
+        needle = search.casefold().strip() if search else ""
+        found = [
+            message
+            for message in (self.data.messages if self.data else [])
+            if (not needle or needle in f"{message.title}\n{message.text}".casefold())
+            and not (only_special and message.id in self.routine_ids)
+        ]
+        return found[:limit]
 
     @property
     def latest_message(self) -> Message | None:
@@ -510,3 +545,32 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
             ) from err
         self._force_slow = True
         await self.async_request_refresh()
+
+
+_TAG = re.compile(r"<[^>]+>")
+_NOISE = re.compile(r"[\W\d_]+", re.UNICODE)
+
+
+def message_fingerprint(message: Message) -> str:
+    """Return the text of a message without markup, numbers and punctuation."""
+    text = _TAG.sub(" ", f"{message.title} {message.text}")
+    text = text.replace("&nbsp;", " ").casefold()
+    return " ".join(_NOISE.sub(" ", text).split())
+
+
+def routine_message_ids(messages: list[Message]) -> set[int]:
+    """Return the ids of messages that repeat an older message word for word.
+
+    Dates and other numbers are ignored, so a weekly reminder counts as a
+    repetition, while any added or changed sentence does not.
+    """
+    seen: set[str] = set()
+    routine: set[int] = set()
+    for message in sorted(
+        messages, key=lambda m: (m.created or datetime.min.astimezone(), m.id)
+    ):
+        fingerprint = message_fingerprint(message)
+        if fingerprint in seen:
+            routine.add(message.id)
+        seen.add(fingerprint)
+    return routine

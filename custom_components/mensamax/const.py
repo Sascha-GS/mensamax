@@ -21,7 +21,7 @@ SLOW_UPDATE_EVERY: Final = 4
 PLAN_DAYS_BEFORE: Final = 7
 PLAN_DAYS_AFTER: Final = 35
 
-MESSAGES_KEPT: Final = 20
+MESSAGES_KEPT: Final = 5
 # Weeks of past orders read for the pick-up statistics.
 HISTORY_WEEKS: Final = 8
 STATS_DAYS: Final = 30
@@ -42,4 +42,8 @@ SERVICE_CANCEL_MEAL: Final = "cancel_meal"
 SERVICE_GET_MENU: Final = "get_menu"
 SERVICE_MARK_MESSAGE_READ: Final = "mark_message_read"
 SERVICE_RATE_DISH: Final = "rate_dish"
+SERVICE_GET_MESSAGES: Final = "get_messages"
+ATTR_SEARCH: Final = "search"
+ATTR_LIMIT: Final = "limit"
+ATTR_ONLY_SPECIAL: Final = "only_special"
 ATTR_STARS: Final = "stars"

@@ -307,6 +307,28 @@
           "description": "1 to 5; 0 removes the rating."
         }
       }
+    },
+    "get_messages": {
+      "name": "Get messages",
+      "description": "Returns the messages from the portal, newest first, optionally filtered by a search term.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The MensaMax account."
+        },
+        "search": {
+          "name": "Search term",
+          "description": "Only messages whose title or text contains this term (not case-sensitive)."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Maximum number of messages."
+        },
+        "only_special": {
+          "name": "Only special messages",
+          "description": "Leave out routine messages that repeat an earlier message word for word (dates and numbers ignored)."
+        }
+      }
     }
   }
 }

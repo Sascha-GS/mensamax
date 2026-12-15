@@ -50,6 +50,32 @@ get_menu:
       selector:
         date:
 
+get_messages:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: mensamax
+    search:
+      required: false
+      example: "Bestellfrist"
+      selector:
+        text:
+    limit:
+      required: false
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 200
+          mode: box
+    only_special:
+      required: false
+      default: false
+      selector:
+        boolean:
+
 mark_message_read:
   fields:
     config_entry_id:

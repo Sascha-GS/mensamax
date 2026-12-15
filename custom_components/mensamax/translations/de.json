@@ -307,6 +307,28 @@
           "description": "1 bis 5; 0 löscht die Bewertung."
         }
       }
+    },
+    "get_messages": {
+      "name": "Mitteilungen abrufen",
+      "description": "Liefert die Mitteilungen aus dem Portal, neueste zuerst, optional nach einem Suchbegriff gefiltert.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Konto",
+          "description": "Das MensaMax-Konto."
+        },
+        "search": {
+          "name": "Suchbegriff",
+          "description": "Nur Mitteilungen, deren Überschrift oder Text diesen Begriff enthält (Groß-/Kleinschreibung egal)."
+        },
+        "limit": {
+          "name": "Anzahl",
+          "description": "Höchstens so viele Mitteilungen."
+        },
+        "only_special": {
+          "name": "Nur besondere Mitteilungen",
+          "description": "Routine-Mitteilungen weglassen, die eine frühere Mitteilung wortgleich wiederholen (Daten und Zahlen werden ignoriert)."
+        }
+      }
     }
   }
 }
