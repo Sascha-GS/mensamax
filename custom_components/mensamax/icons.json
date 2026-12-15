@@ -78,19 +78,7 @@
       }
     },
     "switch": {
-      "order_this_week": {
-        "default": "mdi:food-outline",
-        "state": {
-          "on": "mdi:food"
-        }
-      },
-      "order_next_week": {
-        "default": "mdi:food-outline",
-        "state": {
-          "on": "mdi:food"
-        }
-      },
-      "order_week_after_next": {
+      "order": {
         "default": "mdi:food-outline",
         "state": {
           "on": "mdi:food"
@@ -100,6 +88,11 @@
     "select": {
       "rating": {
         "default": "mdi:star-outline"
+      }
+    },
+    "number": {
+      "week": {
+        "default": "mdi:calendar-week"
       }
     }
   },

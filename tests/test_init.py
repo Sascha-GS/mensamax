@@ -515,30 +515,39 @@ async def test_switches_and_cancel_button(
         assert entity_id, key
         return entity_id
 
-    today_1 = entity("switch", "order_this_week_1_1")
+    today_1 = entity("switch", "order_1_1")
     assert hass.states.get(today_1).state == "on"
     assert hass.states.get(today_1).attributes["meal"] == "Spaghetti"
-    assert hass.states.get(entity("switch", "order_this_week_1_2")).state == "off"
-    assert (
-        hass.states.get(entity("switch", "order_this_week_0_1")).state == "unavailable"
-    )
-    assert hass.states.get(today_1).name.endswith("This week Tue menu 1")
+    assert hass.states.get(entity("switch", "order_1_2")).state == "off"
+    assert hass.states.get(entity("switch", "order_0_1")).state == "unavailable"
+    assert hass.states.get(today_1).name.endswith("Tue menu 1")
+    week = entity("number", "week")
+    assert hass.states.get(week).state == "0"
+    assert hass.states.get(week).attributes["days"][1] == "2027-01-05"
 
-    # Order a free day.
+    async def show_week(offset: int) -> None:
+        await hass.services.async_call(
+            "number", "set_value", {"entity_id": week, "value": offset}, blocking=True
+        )
+
+    # Order a free day next week.
+    await show_week(1)
+    assert hass.states.get(week).attributes["monday"] == "2027-01-11"
     await hass.services.async_call(
         "switch",
         "turn_on",
-        {"entity_id": entity("switch", "order_next_week_2_2")},
+        {"entity_id": entity("switch", "order_2_2")},
         blocking=True,
     )
     mock_client.order_meal.assert_awaited_once_with(6)
+    await show_week(0)
 
     # Picking menu 2 tomorrow replaces menu 1.
     mock_client.order_meal.reset_mock()
     await hass.services.async_call(
         "switch",
         "turn_on",
-        {"entity_id": entity("switch", "order_this_week_2_2")},
+        {"entity_id": entity("switch", "order_2_2")},
         blocking=True,
     )
     mock_client.cancel_meal.assert_awaited_once_with(3, 1)
@@ -549,7 +558,7 @@ async def test_switches_and_cancel_button(
     await hass.services.async_call(
         "switch",
         "turn_off",
-        {"entity_id": entity("switch", "order_this_week_2_1")},
+        {"entity_id": entity("switch", "order_2_1")},
         blocking=True,
     )
     mock_client.cancel_meal.assert_awaited_once_with(3, 1)
@@ -653,7 +662,13 @@ async def test_dishes_and_ratings(
     assert stored["ratings"]["900"]["stars"] == 5
 
     # The dish (id 900) is offered again next week as menu 1 on Wednesday.
-    again = hass.states.get(entity("switch", "order_next_week_2_1"))
+    await hass.services.async_call(
+        "number",
+        "set_value",
+        {"entity_id": entity("number", "week"), "value": 1},
+        blocking=True,
+    )
+    again = hass.states.get(entity("switch", "order_2_1"))
     assert again.attributes["rating"] == 5
     assert again.attributes["times_ordered"] >= 1
 
@@ -703,7 +718,7 @@ async def test_rate_by_switch(
     await _setup(hass, mock_entry)
     registry = er.async_get(hass)
     today_1 = registry.async_get_entity_id(
-        "switch", DOMAIN, "mensahome.de_gs124_4711_order_this_week_1_1"
+        "switch", DOMAIN, "mensahome.de_gs124_4711_order_1_1"
     )
     assert hass.states.get(today_1).attributes["menu_number"] == 1
     await hass.services.async_call(
@@ -711,7 +726,7 @@ async def test_rate_by_switch(
     )
     assert hass.states.get(today_1).attributes["rating"] == 3
     tomorrow_1 = registry.async_get_entity_id(
-        "switch", DOMAIN, "mensahome.de_gs124_4711_order_this_week_2_1"
+        "switch", DOMAIN, "mensahome.de_gs124_4711_order_2_1"
     )
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(

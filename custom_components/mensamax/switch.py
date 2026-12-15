@@ -1,4 +1,7 @@
-"""Switches to order meals, one per day and menu, like the portal's plan."""
+"""Switches to order meals, one per day and menu of the week shown.
+
+The week is picked with the week number entity, like paging in the portal.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +12,6 @@ from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.util import dt as dt_util
 
 from .api import Meal
 from .coordinator import MensaMaxConfigEntry, MensaMaxCoordinator
@@ -17,7 +19,6 @@ from .entity import MensaMaxEntity
 
 PARALLEL_UPDATES = 1
 
-WEEKS = ("this_week", "next_week", "week_after_next")
 SCHOOL_DAYS = 5
 MIN_MENUS = 2
 WEEKDAYS = {
@@ -31,7 +32,7 @@ async def async_setup_entry(
     entry: MensaMaxConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up one switch per school day and menu for three weeks."""
+    """Set up one switch per school day and menu of the shown week."""
     coordinator = entry.runtime_data
     menus = max(
         [MIN_MENUS]
@@ -43,8 +44,7 @@ async def async_setup_entry(
     )
     names = WEEKDAYS["de" if hass.config.language.startswith("de") else "en"]
     async_add_entities(
-        MensaMaxMealSwitch(coordinator, week, weekday, menu, names[weekday])
-        for week in range(len(WEEKS))
+        MensaMaxMealSwitch(coordinator, weekday, menu, names[weekday])
         for weekday in range(SCHOOL_DAYS)
         for menu in range(1, menus + 1)
     )
@@ -56,18 +56,15 @@ class MensaMaxMealSwitch(MensaMaxEntity, SwitchEntity):
     def __init__(
         self,
         coordinator: MensaMaxCoordinator,
-        week: int,
         weekday: int,
         menu: int,
         weekday_name: str,
     ) -> None:
         """Initialise the switch."""
-        key = f"order_{WEEKS[week]}_{weekday}_{menu}"
         super().__init__(
             coordinator,
-            EntityDescription(key=key, translation_key=f"order_{WEEKS[week]}"),
+            EntityDescription(key=f"order_{weekday}_{menu}", translation_key="order"),
         )
-        self._week = week
         self._weekday = weekday
         self._menu = menu
         self._attr_translation_placeholders = {
@@ -78,14 +75,12 @@ class MensaMaxMealSwitch(MensaMaxEntity, SwitchEntity):
     @property
     def day(self) -> date:
         """Return the date this switch currently stands for."""
-        today = dt_util.now().date()
-        monday = today - timedelta(days=today.weekday())
-        return monday + timedelta(weeks=self._week, days=self._weekday)
+        return self.coordinator.view_monday() + timedelta(days=self._weekday)
 
     @property
     def meal(self) -> Meal | None:
         """Return the meal of this slot."""
-        meal_day = self.coordinator.data.days.get(self.day)
+        meal_day = self.coordinator.meal_day(self.day)
         if meal_day is None:
             return None
         return next((m for m in meal_day.meals if m.position == self._menu), None)
@@ -116,7 +111,7 @@ class MensaMaxMealSwitch(MensaMaxEntity, SwitchEntity):
                     "description": meal.description,
                     "price": meal.price,
                     "vegetarian": meal.vegetarian,
-                    "picked_up": meal.picked_up,
+                    "picked_up": self.coordinator.was_picked_up(meal),
                     "order_deadline": meal.order_deadline.isoformat()
                     if meal.order_deadline
                     else None,

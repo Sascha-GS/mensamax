@@ -24,6 +24,8 @@ PLAN_DAYS_AFTER: Final = 35
 MESSAGES_KEPT: Final = 5
 # Weeks of past orders read for the pick-up statistics.
 HISTORY_WEEKS: Final = 8
+VIEW_WEEKS_BACK: Final = 52
+VIEW_WEEKS_AHEAD: Final = 4
 STATS_DAYS: Final = 30
 DISH_HISTORY_DAYS: Final = 365
 

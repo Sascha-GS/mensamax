@@ -113,6 +113,7 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
         self._history: dict[date, Pickup] = {}
         self._history_day: date | None = None
         self._past_days: dict[date, MealDay] = {}
+        self.view_offset = 0
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.ratings"
         )
@@ -192,6 +193,22 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
         return data
 
     # -- dishes and ratings ------------------------------------------------
+
+    def view_monday(self) -> date:
+        """Return the Monday of the week shown by the week plan entities."""
+        today = dt_util.now().date()
+        return (
+            today - timedelta(days=today.weekday()) + timedelta(weeks=self.view_offset)
+        )
+
+    def set_view_offset(self, offset: int) -> None:
+        """Show another week in the week plan entities."""
+        self.view_offset = offset
+        self.async_update_listeners()
+
+    def meal_day(self, day: date) -> MealDay | None:
+        """Return a day of the menu plan from the past year or the coming weeks."""
+        return self._all_days().get(day)
 
     def _all_days(self, data: MensaMaxData | None = None) -> dict[date, MealDay]:
         data = data or self.data

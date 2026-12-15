@@ -134,14 +134,8 @@
       }
     },
     "switch": {
-      "order_this_week": {
-        "name": "Diese Woche {weekday} Menü {menu}"
-      },
-      "order_next_week": {
-        "name": "Nächste Woche {weekday} Menü {menu}"
-      },
-      "order_week_after_next": {
-        "name": "Übernächste Woche {weekday} Menü {menu}"
+      "order": {
+        "name": "{weekday} Menü {menu}"
       }
     },
     "select": {
@@ -155,6 +149,11 @@
           "4": "★★★★",
           "5": "★★★★★"
         }
+      }
+    },
+    "number": {
+      "week": {
+        "name": "Angezeigte Woche"
       }
     }
   },
