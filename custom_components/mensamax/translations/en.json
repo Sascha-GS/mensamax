@@ -92,6 +92,9 @@
       },
       "latest_message": {
         "name": "Latest message"
+      },
+      "cancel_deadline_today": {
+        "name": "Cancel deadline today"
       }
     },
     "binary_sensor": {
@@ -111,6 +114,22 @@
       },
       "menu_plan": {
         "name": "Menu plan"
+      }
+    },
+    "button": {
+      "cancel_today": {
+        "name": "Cancel today"
+      }
+    },
+    "switch": {
+      "order_this_week": {
+        "name": "This week {weekday} menu {menu}"
+      },
+      "order_next_week": {
+        "name": "Next week {weekday} menu {menu}"
+      },
+      "order_week_after_next": {
+        "name": "Week after next {weekday} menu {menu}"
       }
     }
   },

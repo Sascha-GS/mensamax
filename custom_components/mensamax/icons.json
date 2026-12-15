@@ -1,37 +1,103 @@
 {
   "entity": {
     "sensor": {
-      "balance": { "default": "mdi:wallet" },
-      "balance_including_orders": { "default": "mdi:wallet-outline" },
-      "meal_today": { "default": "mdi:silverware-fork-knife" },
-      "next_meal": { "default": "mdi:food" },
-      "pickup_time": { "default": "mdi:clock-check-outline" },
-      "order_deadline": { "default": "mdi:calendar-alert" },
-      "month_costs": { "default": "mdi:cash-minus" },
-      "last_deposit": { "default": "mdi:cash-plus" },
-      "unread_messages": { "default": "mdi:email-alert-outline" },
-      "latest_message": { "default": "mdi:email-outline" }
+      "balance": {
+        "default": "mdi:wallet"
+      },
+      "balance_including_orders": {
+        "default": "mdi:wallet-outline"
+      },
+      "meal_today": {
+        "default": "mdi:silverware-fork-knife"
+      },
+      "next_meal": {
+        "default": "mdi:food"
+      },
+      "pickup_time": {
+        "default": "mdi:clock-check-outline"
+      },
+      "order_deadline": {
+        "default": "mdi:calendar-alert"
+      },
+      "month_costs": {
+        "default": "mdi:cash-minus"
+      },
+      "last_deposit": {
+        "default": "mdi:cash-plus"
+      },
+      "unread_messages": {
+        "default": "mdi:email-alert-outline"
+      },
+      "latest_message": {
+        "default": "mdi:email-outline"
+      },
+      "cancel_deadline_today": {
+        "default": "mdi:clock-alert-outline"
+      }
     },
     "binary_sensor": {
       "ordered_today": {
         "default": "mdi:food-off",
-        "state": { "on": "mdi:food" }
+        "state": {
+          "on": "mdi:food"
+        }
       },
       "picked_up_today": {
         "default": "mdi:tray",
-        "state": { "on": "mdi:tray-full" }
+        "state": {
+          "on": "mdi:tray-full"
+        }
       },
-      "low_balance": { "default": "mdi:wallet-outline" }
+      "low_balance": {
+        "default": "mdi:wallet-outline"
+      }
     },
     "calendar": {
-      "orders": { "default": "mdi:calendar-check" },
-      "menu_plan": { "default": "mdi:calendar-text" }
+      "orders": {
+        "default": "mdi:calendar-check"
+      },
+      "menu_plan": {
+        "default": "mdi:calendar-text"
+      }
+    },
+    "button": {
+      "cancel_today": {
+        "default": "mdi:food-off"
+      }
+    },
+    "switch": {
+      "order_this_week": {
+        "default": "mdi:food-outline",
+        "state": {
+          "on": "mdi:food"
+        }
+      },
+      "order_next_week": {
+        "default": "mdi:food-outline",
+        "state": {
+          "on": "mdi:food"
+        }
+      },
+      "order_week_after_next": {
+        "default": "mdi:food-outline",
+        "state": {
+          "on": "mdi:food"
+        }
+      }
     }
   },
   "services": {
-    "order_meal": { "service": "mdi:cart-plus" },
-    "cancel_meal": { "service": "mdi:cart-remove" },
-    "get_menu": { "service": "mdi:food-variant" },
-    "mark_message_read": { "service": "mdi:email-open-outline" }
+    "order_meal": {
+      "service": "mdi:cart-plus"
+    },
+    "cancel_meal": {
+      "service": "mdi:cart-remove"
+    },
+    "get_menu": {
+      "service": "mdi:food-variant"
+    },
+    "mark_message_read": {
+      "service": "mdi:email-open-outline"
+    }
   }
 }

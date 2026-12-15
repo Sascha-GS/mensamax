@@ -92,6 +92,9 @@
       },
       "latest_message": {
         "name": "Neueste Mitteilung"
+      },
+      "cancel_deadline_today": {
+        "name": "Stornofrist heute"
       }
     },
     "binary_sensor": {
@@ -111,6 +114,22 @@
       },
       "menu_plan": {
         "name": "Speiseplan"
+      }
+    },
+    "button": {
+      "cancel_today": {
+        "name": "Heute abbestellen"
+      }
+    },
+    "switch": {
+      "order_this_week": {
+        "name": "Diese Woche {weekday} Menü {menu}"
+      },
+      "order_next_week": {
+        "name": "Nächste Woche {weekday} Menü {menu}"
+      },
+      "order_week_after_next": {
+        "name": "Übernächste Woche {weekday} Menü {menu}"
       }
     }
   },

@@ -54,10 +54,17 @@ Es bestellt nichts und speichert das Passwort nicht.
 | Sensor **Neueste Mitteilung** | Überschrift; Attribute: Text, Datum, `message_id` |
 | Binärsensor **Heute bestellt** / **Heute abgeholt** | an/aus |
 | Binärsensor **Guthaben niedrig** | Problem, wenn der Kontostand inkl. Bestellungen unter der Grenze liegt |
+| Sensor **Stornofrist heute** | bis wann das heutige Essen storniert werden kann (Frist kommt von MensaMax) |
+| Schalter **Diese/Nächste/Übernächste Woche Mo–Fr Menü 1, 2 …** | an = bestellt, aus = storniert; ein anderes Menü am selben Tag wird dabei getauscht. Nicht verfügbar, wenn an dem Tag nichts angeboten wird |
+| Knopf **Heute abbestellen** | storniert das heutige Essen (z. B. bei Krankheit); nur bis zur Stornofrist verfügbar |
 | Kalender **Bestellungen** | bestellte Essen |
 | Kalender **Speiseplan** | alle angebotenen Menüs |
 
 Abfrage alle 30 Minuten; Mitteilungen und Buchungen alle zwei Stunden und nach jeder Bestellung.
+
+Schalter und Knopf lösen sofort aus. Eine Rückfrage vor dem Abwählen oder Abbestellen
+lässt sich im Dashboard einrichten, z. B. mit einer Kachel und
+`tap_action: {action: toggle, confirmation: {text: "Essen wirklich stornieren?"}}`.
 
 ## Ereignisse
 

@@ -440,3 +440,89 @@ async def test_meal_states_without_order(
     assert _meal_state(coordinator, None, later) == "nothing_ordered"
     assert _meal_state(coordinator, None, today + timedelta(days=3)) == "no_service"
     assert _meal_state(coordinator, None, None) == "nothing_ordered"
+
+
+async def test_switches_and_cancel_button(
+    hass: HomeAssistant, mock_client: MagicMock, mock_entry: MockConfigEntry, freezer
+) -> None:
+    """Switches order and cancel like the portal; the button cancels today."""
+    freezer.move_to("2027-01-05 09:00:00+01:00")  # Tuesday
+    await _setup(hass, mock_entry)
+    registry = er.async_get(hass)
+
+    def entity(platform: str, key: str) -> str:
+        entity_id = registry.async_get_entity_id(
+            platform, DOMAIN, f"mensahome.de_gs124_4711_{key}"
+        )
+        assert entity_id, key
+        return entity_id
+
+    today_1 = entity("switch", "order_this_week_1_1")
+    assert hass.states.get(today_1).state == "on"
+    assert hass.states.get(today_1).attributes["meal"] == "Spaghetti"
+    assert hass.states.get(entity("switch", "order_this_week_1_2")).state == "off"
+    assert (
+        hass.states.get(entity("switch", "order_this_week_0_1")).state == "unavailable"
+    )
+    assert hass.states.get(today_1).name.endswith("This week Tue menu 1")
+
+    # Order a free day.
+    await hass.services.async_call(
+        "switch",
+        "turn_on",
+        {"entity_id": entity("switch", "order_next_week_2_2")},
+        blocking=True,
+    )
+    mock_client.order_meal.assert_awaited_once_with(6)
+
+    # Picking menu 2 tomorrow replaces menu 1.
+    mock_client.order_meal.reset_mock()
+    await hass.services.async_call(
+        "switch",
+        "turn_on",
+        {"entity_id": entity("switch", "order_this_week_2_2")},
+        blocking=True,
+    )
+    mock_client.cancel_meal.assert_awaited_once_with(3, 1)
+    mock_client.order_meal.assert_awaited_once_with(4)
+
+    # Switching off cancels.
+    mock_client.cancel_meal.reset_mock()
+    await hass.services.async_call(
+        "switch",
+        "turn_off",
+        {"entity_id": entity("switch", "order_this_week_2_1")},
+        blocking=True,
+    )
+    mock_client.cancel_meal.assert_awaited_once_with(3, 1)
+
+    # Cancel today.
+    mock_client.cancel_meal.reset_mock()
+    button = entity("button", "cancel_today")
+    assert hass.states.get(button).state != "unavailable"
+    await hass.services.async_call(
+        "button", "press", {"entity_id": button}, blocking=True
+    )
+    mock_client.cancel_meal.assert_awaited_once_with(1, 1)
+
+
+async def test_cancel_button_after_deadline(
+    hass: HomeAssistant, mock_client: MagicMock, mock_entry: MockConfigEntry, freezer
+) -> None:
+    """The cancel button is unavailable after the deadline."""
+    from .conftest import build_plan
+
+    freezer.move_to("2027-01-05 09:00:00+01:00")
+    plan = build_plan()
+    today = dt_util.now().date()
+    plan[today].meals[0].cancel_deadline = dt_util.now() - timedelta(hours=2)
+    mock_client.get_meal_plan.side_effect = lambda s, e: plan
+    await _setup(hass, mock_entry)
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "button", DOMAIN, "mensahome.de_gs124_4711_cancel_today"
+    )
+    assert hass.states.get(entity_id).state == "unavailable"
+    deadline = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, "mensahome.de_gs124_4711_cancel_deadline_today"
+    )
+    assert hass.states.get(deadline).state.startswith("2027-01-05T06:00")

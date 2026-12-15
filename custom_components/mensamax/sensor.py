@@ -166,6 +166,14 @@ SENSORS: tuple[MensaMaxSensorDescription, ...] = (
         ),
     ),
     MensaMaxSensorDescription(
+        key="cancel_deadline_today",
+        translation_key="cancel_deadline_today",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda c: (
+            meal.cancel_deadline if (meal := c.ordered_meal(_today())) else None
+        ),
+    ),
+    MensaMaxSensorDescription(
         key="order_deadline",
         translation_key="order_deadline",
         device_class=SensorDeviceClass.TIMESTAMP,

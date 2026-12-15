@@ -231,8 +231,14 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
             },
         )
 
-    async def async_order(self, day: date, menu: int) -> Meal:
-        """Order menu number `menu` for day after checking the rules."""
+    async def async_order(
+        self, day: date, menu: int, *, replace_other: bool = False
+    ) -> Meal:
+        """Order menu number `menu` for day after checking the rules.
+
+        With replace_other, a different menu ordered for that day is cancelled
+        first, as the portal does when another menu is picked.
+        """
         meal = await self.async_find_meal(day, menu)
         meal_day = (await self.async_get_days(day, day))[day]
         if meal.ordered:
@@ -240,15 +246,6 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
                 translation_domain=DOMAIN,
                 translation_key="already_ordered",
                 translation_placeholders={"date": day.isoformat(), "menu": str(menu)},
-            )
-        if other := next((m for m in meal_day.ordered_meals if m.id != meal.id), None):
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="other_menu_ordered",
-                translation_placeholders={
-                    "date": day.isoformat(),
-                    "menu": str(other.position),
-                },
             )
         now = dt_util.now()
         if not meal_day.self_order_allowed or meal.max_quantity < 1:
@@ -267,6 +264,17 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
                     )
                 },
             )
+        if other := next((m for m in meal_day.ordered_meals if m.id != meal.id), None):
+            if not replace_other:
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="other_menu_ordered",
+                    translation_placeholders={
+                        "date": day.isoformat(),
+                        "menu": str(other.position),
+                    },
+                )
+            await self.async_cancel(day)
         await self._async_write(self.client.order_meal(meal.id))
         return replace(meal, ordered_quantity=1)
 
