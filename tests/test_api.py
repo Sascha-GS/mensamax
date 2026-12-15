@@ -572,3 +572,35 @@ async def test_simple_login_page(aiohttp_server, socket_enabled) -> None:
     assert posted["btnLogin"] == "Anmelden"
     assert "btnCheck" not in posted
     assert "tbxKennwort" not in posted
+
+
+async def test_token_in_login_answer(aiohttp_server, socket_enabled) -> None:
+    """The token may come in a script of the login answer."""
+    token = make_token()
+    visited: list[str] = []
+    answer = (LOGIN_PAGE % "") + (
+        f"<script>document.cookie = 'mm_token={token}; path=/';"
+        "window.location.href = 'mensamax/index.aspx';</script>"
+    )
+
+    async def index(request: web.Request) -> web.Response:
+        visited.append(request.cookies.get("mm_token", ""))
+        return web.Response(text="<frameset></frameset>")
+
+    app = web.Application()
+    app.router.add_get(
+        "/Login.aspx",
+        lambda r: web.Response(text=LOGIN_PAGE % "", content_type="text/html"),
+    )
+    app.router.add_post(
+        "/Login.aspx", lambda r: web.Response(text=answer, content_type="text/html")
+    )
+    app.router.add_get("/mensamax/index.aspx", index)
+    server = await aiohttp_server(app)
+    async with ClientSession() as session:
+        client = MensaMaxClient(
+            session, f"http://localhost:{server.port}", "a", "b", "c", "geheim"
+        )
+        await client.login()
+        assert client._token == token
+    assert visited == [token]

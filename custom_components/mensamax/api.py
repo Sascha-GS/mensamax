@@ -286,6 +286,18 @@ _DEFAULT_FIELDS = {
     "password": "tbxKennwort",
 }
 
+_JWT = re.compile(r"eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+")
+
+
+def _token_in_page(html: str) -> str | None:
+    """Return the token a login answer stores with a script, if any."""
+    position = html.find(TOKEN_COOKIE)
+    if position >= 0 and (match := _JWT.search(html, position)):
+        return match.group(0)
+    match = _JWT.search(html)
+    return match.group(0) if match else None
+
+
 _TITLE = re.compile(r"<title[^>]*>([^<]*)</title>", re.IGNORECASE)
 
 _AUTH_HINTS = ("auth", "not authorized", "nicht angemeldet", "unauthorized")
@@ -513,7 +525,15 @@ class MensaMaxClient:
         data.setdefault("hdfLanguage", "german")
         response = await self._request_text("POST", login_url, data=data)
         answer = _parse_form(response)
-        if not self._token and not answer.has_login_form:
+        if not self._token and (token := _token_in_page(response)):
+            # After a successful login the portal answers with the login page
+            # plus a script that stores the token as cookie and forwards.
+            _LOGGER.debug("Token found in the login answer")
+            self._session.cookie_jar.update_cookies(
+                {TOKEN_COOKIE: token}, response_url=self._base
+            )
+            await self._follow_script_redirect(response, login_url)
+        elif not self._token and not answer.has_login_form:
             # The portal may forward with JavaScript; the token can be set there.
             await self._follow_script_redirect(response, login_url)
 
@@ -521,7 +541,11 @@ class MensaMaxClient:
             if answer.errors:
                 reason = "; ".join(answer.errors)
             elif answer.has_login_form:
-                reason = "login form shown again"
+                reason = (
+                    "login form shown again"
+                    f" (redirect script: {'yes' if _SCRIPT_REDIRECT.search(response) else 'no'},"
+                    f" {TOKEN_COOKIE} mentioned: {'yes' if TOKEN_COOKIE in response else 'no'})"
+                )
             else:
                 cookies = self._session.cookie_jar.filter_cookies(self._base)
                 reason = f"no token received (cookies: {', '.join(cookies) or 'none'})"
