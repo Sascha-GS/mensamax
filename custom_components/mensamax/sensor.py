@@ -134,8 +134,8 @@ def _pickup_stats(coordinator: MensaMaxCoordinator) -> dict[str, Any]:
         else None,
         "attributes": {
             "count": len(minutes),
-            "earliest": min(times).strftime("%H:%M") if times else None,
-            "latest": max(times).strftime("%H:%M") if times else None,
+            "earliest": min(t.strftime("%H:%M") for t in times) if times else None,
+            "latest": max(t.strftime("%H:%M") for t in times) if times else None,
             "history": [
                 {
                     "date": p.day.isoformat(),
@@ -151,9 +151,10 @@ def _pickup_stats(coordinator: MensaMaxCoordinator) -> dict[str, Any]:
 
 
 def _dish_attributes(coordinator: MensaMaxCoordinator) -> dict[str, Any]:
-    """Return the dishes, most frequent first, and the rated ones."""
+    """Return the dishes, most often ordered first, and the rated ones."""
     dishes = sorted(
-        coordinator.dishes.values(), key=lambda d: (-d.offered, d.name.lower())
+        coordinator.dishes.values(),
+        key=lambda d: (-d.ordered, -d.offered, d.name.lower()),
     )
     rated = [d for d in dishes if d.rating]
     return {

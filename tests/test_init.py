@@ -557,6 +557,7 @@ async def test_pickup_statistics(
     assert average.state == "12:00"
     assert average.attributes["count"] >= 4
     assert average.attributes["history"][0]["date"] == "2027-01-19"
+    assert average.attributes["earliest"] == average.attributes["latest"] == "12:00"
     missed = _state(hass, "sensor", "not_picked_up")
     assert int(missed.state) >= 4
     assert mock_client.get_pickups.await_count == 9
