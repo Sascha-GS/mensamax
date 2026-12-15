@@ -270,6 +270,8 @@ _SCRIPT_REDIRECT = re.compile(
     r"location(?:\.href)?\s*=\s*['\"]([^'\"]+)['\"]", re.IGNORECASE
 )
 
+_TITLE = re.compile(r"<title[^>]*>([^<]*)</title>", re.IGNORECASE)
+
 _AUTH_HINTS = ("auth", "not authorized", "nicht angemeldet", "unauthorized")
 
 
@@ -425,7 +427,11 @@ class MensaMaxClient:
         page = await self._request_text("GET", login_url)
         form = _parse_form(page)
         if not form.has_login_form:
-            raise MensaMaxConnectionError("Login page has an unexpected layout")
+            title = _TITLE.search(page)
+            raise MensaMaxConnectionError(
+                "Login page has an unexpected layout"
+                f" ({title.group(1).strip() if title else len(page)})"
+            )
 
         data = dict(form.inputs)
         data.update(

@@ -31,8 +31,8 @@
       }
     },
     "error": {
-      "invalid_auth": "Login failed. Check project, facility, username and password.",
-      "cannot_connect": "Cannot reach the MensaMax portal.",
+      "invalid_auth": "Login failed. Check project, facility, username and password. ({error})",
+      "cannot_connect": "Cannot reach the MensaMax portal: {error}",
       "unknown": "Unexpected error, see the log."
     },
     "abort": {

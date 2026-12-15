@@ -74,18 +74,23 @@ class MensaMaxConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
+    _last_error: str = ""
+
     async def _async_validate(
         self, data: dict[str, Any]
     ) -> tuple[Account | None, dict[str, str]]:
         """Log in with data; return the account or form errors."""
         client = create_client(self.hass, data)
+        self._last_error = ""
         try:
             await client.login()
             account, _ = await client.get_account()
-        except MensaMaxAuthError:
+        except MensaMaxAuthError as err:
+            self._last_error = str(err)
             return None, {"base": "invalid_auth"}
-        except MensaMaxError:
-            _LOGGER.debug("Cannot connect to MensaMax", exc_info=True)
+        except MensaMaxError as err:
+            self._last_error = str(err)
+            _LOGGER.warning("Cannot connect to MensaMax: %s", err)
             return None, {"base": "cannot_connect"}
         except Exception:
             _LOGGER.exception("Unexpected error while connecting to MensaMax")
@@ -125,6 +130,7 @@ class MensaMaxConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
             errors=errors,
+            description_placeholders={"error": self._last_error or "-"},
         )
 
     async def async_step_reauth(
@@ -152,7 +158,10 @@ class MensaMaxConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reauth_confirm",
             data_schema=REAUTH_SCHEMA,
             errors=errors,
-            description_placeholders={"username": entry.data[CONF_USERNAME]},
+            description_placeholders={
+                "username": entry.data[CONF_USERNAME],
+                "error": self._last_error or "-",
+            },
         )
 
     @staticmethod

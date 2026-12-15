@@ -31,8 +31,8 @@
       }
     },
     "error": {
-      "invalid_auth": "Anmeldung fehlgeschlagen. Prüfe Projekt, Einrichtung, Benutzername und Passwort.",
-      "cannot_connect": "Das MensaMax-Portal ist nicht erreichbar.",
+      "invalid_auth": "Anmeldung fehlgeschlagen. Prüfe Projekt, Einrichtung, Benutzername und Passwort. ({error})",
+      "cannot_connect": "Das MensaMax-Portal ist nicht erreichbar: {error}",
       "unknown": "Unerwarteter Fehler, siehe Protokoll."
     },
     "abort": {
