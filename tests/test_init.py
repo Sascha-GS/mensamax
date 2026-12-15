@@ -635,3 +635,38 @@ async def test_dishes_and_ratings(
             {"config_entry_id": mock_entry.entry_id, "date": "2027-01-13", "stars": 3},
             blocking=True,
         )
+
+
+async def test_rate_by_switch(
+    hass: HomeAssistant, mock_client: MagicMock, mock_entry: MockConfigEntry, freezer
+) -> None:
+    """The week plan rates through the menu switch."""
+    freezer.move_to("2027-01-05 13:00:00+01:00")
+    await _setup(hass, mock_entry)
+    registry = er.async_get(hass)
+    today_1 = registry.async_get_entity_id(
+        "switch", DOMAIN, "mensahome.de_gs124_4711_order_this_week_1_1"
+    )
+    assert hass.states.get(today_1).attributes["menu_number"] == 1
+    await hass.services.async_call(
+        DOMAIN, "rate_dish", {"stars": 3}, target={"entity_id": today_1}, blocking=True
+    )
+    assert hass.states.get(today_1).attributes["rating"] == 3
+    tomorrow_1 = registry.async_get_entity_id(
+        "switch", DOMAIN, "mensahome.de_gs124_4711_order_this_week_2_1"
+    )
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN, "rate_dish", {"entity_id": tomorrow_1, "stars": 3}, blocking=True
+        )
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN, "rate_dish", {"entity_id": "sensor.sun", "stars": 3}, blocking=True
+        )
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN,
+            "rate_dish",
+            {"config_entry_id": mock_entry.entry_id, "stars": 3},
+            blocking=True,
+        )

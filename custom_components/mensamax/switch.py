@@ -105,7 +105,10 @@ class MensaMaxMealSwitch(MensaMaxEntity, SwitchEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the meal of the slot."""
         meal = self.meal
-        attributes: dict[str, Any] = {"date": self.day.isoformat()}
+        attributes: dict[str, Any] = {
+            "date": self.day.isoformat(),
+            "menu_number": self._menu,
+        }
         if meal:
             attributes.update(
                 {

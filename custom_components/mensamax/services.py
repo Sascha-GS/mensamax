@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import (
     HomeAssistant,
     ServiceCall,
@@ -13,7 +14,7 @@ from homeassistant.core import (
     callback,
 )
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 import voluptuous as vol
 
 from .const import (
@@ -55,13 +56,17 @@ GET_MENU_SCHEMA = vol.Schema(
         vol.Optional(ATTR_END): cv.date,
     }
 )
-RATE_SCHEMA = vol.Schema(
-    {
-        vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
-        vol.Required(ATTR_DATE): cv.date,
-        vol.Optional(ATTR_MENU): vol.All(vol.Coerce(int), vol.Range(min=1, max=20)),
-        vol.Required(ATTR_STARS): vol.All(vol.Coerce(int), vol.Range(min=0, max=5)),
-    }
+RATE_SCHEMA = vol.All(
+    cv.has_at_least_one_key(ATTR_ENTITY_ID, ATTR_CONFIG_ENTRY_ID),
+    vol.Schema(
+        {
+            vol.Optional(ATTR_ENTITY_ID): cv.entity_ids,
+            vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
+            vol.Optional(ATTR_DATE): cv.date,
+            vol.Optional(ATTR_MENU): vol.All(vol.Coerce(int), vol.Range(min=1, max=20)),
+            vol.Required(ATTR_STARS): vol.All(vol.Coerce(int), vol.Range(min=0, max=5)),
+        }
+    ),
 )
 MESSAGE_SCHEMA = vol.Schema(
     {
@@ -123,11 +128,42 @@ async def _get_menu(call: ServiceCall) -> ServiceResponse:
     }
 
 
-async def _rate(call: ServiceCall) -> ServiceResponse:
-    coordinator = get_coordinator(call.hass, call.data[ATTR_CONFIG_ENTRY_ID])
-    meal = await coordinator.async_meal_for_rating(
-        call.data[ATTR_DATE], call.data.get(ATTR_MENU)
+def _meal_switch(hass: HomeAssistant, entity_id: str) -> tuple[str, date, int]:
+    """Return config entry, date and menu of a MensaMax meal switch."""
+    entry = er.async_get(hass).async_get(entity_id)
+    state = hass.states.get(entity_id)
+    if (
+        entry is None
+        or entry.platform != DOMAIN
+        or entry.config_entry_id is None
+        or state is None
+        or "date" not in state.attributes
+        or "menu_number" not in state.attributes
+    ):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="not_a_meal",
+            translation_placeholders={"entity_id": entity_id},
+        )
+    return (
+        entry.config_entry_id,
+        date.fromisoformat(state.attributes["date"]),
+        int(state.attributes["menu_number"]),
     )
+
+
+async def _rate(call: ServiceCall) -> ServiceResponse:
+    if entity_ids := call.data.get(ATTR_ENTITY_ID):
+        entry_id, day, menu = _meal_switch(call.hass, entity_ids[0])
+    else:
+        if ATTR_DATE not in call.data:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="date_missing"
+            )
+        entry_id = call.data[ATTR_CONFIG_ENTRY_ID]
+        day, menu = call.data[ATTR_DATE], call.data.get(ATTR_MENU)
+    coordinator = get_coordinator(call.hass, entry_id)
+    meal = await coordinator.async_meal_for_rating(day, menu)
     await coordinator.async_rate(meal, call.data[ATTR_STARS])
     return (
         {"meal": meal.title, "dish_id": meal.dish_id, "stars": call.data[ATTR_STARS]}

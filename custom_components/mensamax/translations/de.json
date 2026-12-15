@@ -209,6 +209,12 @@
     },
     "not_picked_up": {
       "message": "Das Essen vom {date} wurde nicht abgeholt und kann nicht bewertet werden."
+    },
+    "not_a_meal": {
+      "message": "{entity_id} ist kein MensaMax-Menü."
+    },
+    "date_missing": {
+      "message": "Gib ein Datum oder einen Menü-Schalter an."
     }
   },
   "services": {
@@ -280,6 +286,10 @@
       "name": "Gericht bewerten",
       "description": "Speichert eure eigene Bewertung (Sterne) für das Gericht eines Tages. Sie gilt für jedes Mal, wenn das Gericht wieder angeboten wird.",
       "fields": {
+        "entity_id": {
+          "name": "Menü-Schalter",
+          "description": "Schalter eines Menüs aus dem Wochenplan; ersetzt Konto, Datum und Menü."
+        },
         "config_entry_id": {
           "name": "Konto",
           "description": "Das MensaMax-Konto."

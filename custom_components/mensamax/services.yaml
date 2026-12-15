@@ -67,13 +67,19 @@ mark_message_read:
 
 rate_dish:
   fields:
+    entity_id:
+      required: false
+      selector:
+        entity:
+          integration: mensamax
+          domain: switch
     config_entry_id:
-      required: true
+      required: false
       selector:
         config_entry:
           integration: mensamax
     date:
-      required: true
+      required: false
       example: "2026-12-16"
       selector:
         date:

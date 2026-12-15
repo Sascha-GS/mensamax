@@ -96,7 +96,7 @@ automation:
 | `mensamax.order_meal` | `config_entry_id`, `date`, `menu` (Nummer) | prüft Bestellschluss und ob schon ein anderes Menü bestellt ist |
 | `mensamax.cancel_meal` | `config_entry_id`, `date` | prüft die Stornofrist |
 | `mensamax.get_menu` | `config_entry_id`, `start`, `end` | gibt den Speiseplan als Antwort zurück (max. 31 Tage) |
-| `mensamax.rate_dish` | `config_entry_id`, `date`, `menu` (optional), `stars` (0–5) | eigene Bewertung eines Gerichts; 0 löscht sie |
+| `mensamax.rate_dish` | `entity_id` (Menü-Schalter) oder `config_entry_id` + `date` (+ `menu`), `stars` (0–5) | eigene Bewertung eines Gerichts; 0 löscht sie |
 | `mensamax.mark_message_read` | `config_entry_id`, `message_id` | markiert eine Mitteilung im Portal als gelesen |
 
 ```yaml

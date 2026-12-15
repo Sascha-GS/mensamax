@@ -209,6 +209,12 @@
     },
     "not_picked_up": {
       "message": "The meal of {date} was not picked up and cannot be rated."
+    },
+    "not_a_meal": {
+      "message": "{entity_id} is not a MensaMax menu."
+    },
+    "date_missing": {
+      "message": "Give a date or a menu switch."
     }
   },
   "services": {
@@ -280,6 +286,10 @@
       "name": "Rate dish",
       "description": "Stores your own star rating for the dish of a day. It applies whenever the dish is offered again.",
       "fields": {
+        "entity_id": {
+          "name": "Menu switch",
+          "description": "Switch of a menu from the week plan; replaces account, date and menu."
+        },
         "config_entry_id": {
           "name": "Account",
           "description": "The MensaMax account."
