@@ -553,6 +553,9 @@ class MensaMaxClient:
             "password": self._password,
         }
         for key_name, value in values.items():
+            # The server reads the tbx… names; the page may render other names
+            # (projekt, kennwort, …) depending on the client. Send both.
+            data[_DEFAULT_FIELDS[key_name]] = value
             data[form.fields.get(key_name, _DEFAULT_FIELDS[key_name])] = value
         submit_name, submit_value = form.submit or ("btnLogin", "Anmelden")
         data[submit_name] = submit_value or "Anmelden"

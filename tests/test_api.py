@@ -564,6 +564,9 @@ async def test_simple_login_page(aiohttp_server, socket_enabled) -> None:
     assert checks[0]["btnCheck"] == ""
     assert "btnLogin" not in checks[0]
     assert posted["tbxProjekt"] == "P"
+    assert posted["tbxKennwort"] == "geheim"
+    assert posted["tbxBenutzername"] == "U"
+    assert posted["tbxEinrichtung"] == "E"
     posted["projekt"] = posted.pop("tbxProjekt")
     assert posted["projekt"] == "P"
     assert posted["einrichtung"] == "E"
@@ -571,7 +574,6 @@ async def test_simple_login_page(aiohttp_server, socket_enabled) -> None:
     assert posted["kennwort"] == "geheim"
     assert posted["btnLogin"] == "Anmelden"
     assert "btnCheck" not in posted
-    assert "tbxKennwort" not in posted
 
 
 async def test_token_in_login_answer(aiohttp_server, socket_enabled) -> None:
