@@ -24,6 +24,15 @@ from yarl import URL
 _LOGGER = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT = aiohttp.ClientTimeout(total=30)
+# The portal serves a reduced login page to unknown clients that does not
+# issue the token, so the client identifies like the browser it imitates.
+BROWSER_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+        " (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "de-DE,de;q=0.9,en;q=0.8",
+}
 TOKEN_COOKIE = "mm_token"
 # Log in again this long before the token expires.
 TOKEN_REFRESH_MARGIN = timedelta(hours=1)
@@ -387,15 +396,15 @@ class _FormParser(HTMLParser):
                 )
             ):
                 self.submit = (name, attr.get("value", ""))
-        if tag in ("span", "div", "p") and (
-            "error" in attr.get("class", "").lower()
-            or "fehler" in attr.get("id", "").lower()
-            or "lblmeldung" in attr.get("id", "").lower()
+        marker = f"{attr.get('class', '')} {attr.get('id', '')}".lower()
+        if tag in ("span", "div", "p", "label") and any(
+            hint in marker
+            for hint in ("error", "fehler", "meldung", "alert", "warn", "message")
         ):
             self._capture_error += 1
 
     def handle_endtag(self, tag: str) -> None:
-        if tag in ("span", "div", "p") and self._capture_error:
+        if tag in ("span", "div", "p", "label") and self._capture_error:
             self._capture_error -= 1
 
     def handle_data(self, data: str) -> None:
@@ -490,24 +499,20 @@ class MensaMaxClient:
         data[submit_name] = submit_value or "Anmelden"
         data.setdefault("hdfLanguage", "german")
         response = await self._request_text("POST", login_url, data=data)
-        if not self._token and not _parse_form(response).has_login_form:
+        answer = _parse_form(response)
+        if not self._token and not answer.has_login_form:
             # The portal may forward with JavaScript; the token can be set there.
             await self._follow_script_redirect(response, login_url)
 
         if not self._token:
-            # Some portals answer with a second form that has to be posted
-            # back once (hidden "check" step) before the token is issued.
-            second = _parse_form(response)
-            if "btnCheck" in response and not second.errors:
-                _LOGGER.debug("Login needs a second step, posting it back")
-                data = dict(second.inputs)
-                data["btnCheck"] = ""
-                data.pop(form.fields.get("password", "tbxKennwort"), None)
-                response = await self._request_text("POST", login_url, data=data)
-                second = _parse_form(response)
-            if not self._token:
-                reason = "; ".join(second.errors) or "no token received"
-                raise MensaMaxAuthError(f"Login failed: {reason}")
+            if answer.errors:
+                reason = "; ".join(answer.errors)
+            elif answer.has_login_form:
+                reason = "login form shown again"
+            else:
+                cookies = self._session.cookie_jar.filter_cookies(self._base)
+                reason = f"no token received (cookies: {', '.join(cookies) or 'none'})"
+            raise MensaMaxAuthError(f"Login failed: {reason}")
 
         self._token_expiry = token_expiry(self._token or "")
         _LOGGER.debug("Logged in, token valid until %s", self._token_expiry)
@@ -531,7 +536,14 @@ class MensaMaxClient:
     async def _request_text(self, method: str, url: URL, **kwargs: Any) -> str:
         try:
             async with self._session.request(
-                method, url, timeout=DEFAULT_TIMEOUT, **kwargs
+                method,
+                url,
+                timeout=DEFAULT_TIMEOUT,
+                headers={
+                    **BROWSER_HEADERS,
+                    "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+                },
+                **kwargs,
             ) as resp:
                 if resp.status >= 500:
                     raise MensaMaxConnectionError(f"Server error {resp.status}")
@@ -550,6 +562,12 @@ class MensaMaxClient:
                 url,
                 json={"query": query, "variables": variables or {}},
                 timeout=DEFAULT_TIMEOUT,
+                headers={
+                    **BROWSER_HEADERS,
+                    "Accept": "application/json",
+                    "Origin": str(self._base),
+                    "Referer": str(self._base / "mensamax" / ""),
+                },
             ) as resp:
                 if resp.status in (401, 403):
                     raise MensaMaxAuthError(f"HTTP {resp.status}")

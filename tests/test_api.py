@@ -52,6 +52,7 @@ class FakePortal:
         self.order_error = False
 
     async def login_get(self, request: web.Request) -> web.Response:
+        self.user_agent = request.headers.get("User-Agent", "")
         return web.Response(text=LOGIN_PAGE % "", content_type="text/html")
 
     async def login_post(self, request: web.Request) -> web.Response:
@@ -230,6 +231,7 @@ async def test_login_and_read(portal: FakePortal) -> None:
     assert portal.posted["__VIEWSTATE"] == "vs123"
     assert portal.posted["tbxProjekt"] == "GS124"
     assert portal.posted["btnLogin"] == "Anmelden"
+    assert portal.user_agent.startswith("Mozilla/5.0")
     assert account.first_name == "Max"
     assert account.person_id == "4711"
     assert balance.including_orders == 41.6
