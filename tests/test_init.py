@@ -45,7 +45,7 @@ async def test_setup_and_entities(
     meal = _state(hass, "sensor", "meal_today")
     assert meal.state == "Spaghetti"
     assert meal.attributes["picked_up"] is True
-    assert _state(hass, "sensor", "next_meal").state == "Spaghetti"
+    assert _state(hass, "sensor", "next_meal").state == "Hähnchen"
     assert _state(hass, "sensor", "pickup_time").state != "unknown"
     assert _state(hass, "sensor", "order_deadline").attributes["date"]
     assert _state(hass, "sensor", "month_costs").state == "3.8"
@@ -425,3 +425,18 @@ async def test_cancel_intent_and_errors(
             {"config_entry_id": mock_entry.entry_id, "date": "2027-01-13", "menu": 1},
             blocking=True,
         )
+
+
+async def test_meal_states_without_order(
+    hass: HomeAssistant, mock_client: MagicMock, mock_entry: MockConfigEntry
+) -> None:
+    """Days without an order or without service get a translatable state."""
+    from custom_components.mensamax.sensor import _meal_state
+
+    await _setup(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    today = dt_util.now().date()
+    later = today + timedelta(days=8)
+    assert _meal_state(coordinator, None, later) == "nothing_ordered"
+    assert _meal_state(coordinator, None, today + timedelta(days=3)) == "no_service"
+    assert _meal_state(coordinator, None, None) == "nothing_ordered"

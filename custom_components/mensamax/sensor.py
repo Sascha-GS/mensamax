@@ -59,6 +59,23 @@ def _next_meal(coordinator: MensaMaxCoordinator) -> Meal | None:
     return meal
 
 
+STATE_NOTHING_ORDERED = "nothing_ordered"
+STATE_NO_SERVICE = "no_service"
+
+
+def _meal_state(
+    coordinator: MensaMaxCoordinator, meal: Meal | None, day: date | None
+) -> str:
+    """Return the meal title, or why there is none (translated by the frontend)."""
+    if meal is not None:
+        return _short(meal.title) or STATE_NOTHING_ORDERED
+    if day is not None:
+        meal_day = coordinator.data.days.get(day)
+        if meal_day is None or not meal_day.meals:
+            return STATE_NO_SERVICE
+    return STATE_NOTHING_ORDERED
+
+
 def _short(text: str | None) -> str | None:
     if not text:
         return None
@@ -131,18 +148,14 @@ SENSORS: tuple[MensaMaxSensorDescription, ...] = (
     MensaMaxSensorDescription(
         key="meal_today",
         translation_key="meal_today",
-        value_fn=lambda c: (
-            _short(meal.title) if (meal := c.ordered_meal(_today())) else None
-        ),
+        value_fn=lambda c: _meal_state(c, c.ordered_meal(_today()), _today()),
         attr_fn=lambda c: _meal_attributes(c.ordered_meal(_today())),
     ),
     MensaMaxSensorDescription(
         key="next_meal",
         translation_key="next_meal",
-        value_fn=lambda c: (
-            _short(meal.title) if (meal := c.next_ordered_meal(_today())) else None
-        ),
-        attr_fn=lambda c: _meal_attributes(c.next_ordered_meal(_today())),
+        value_fn=lambda c: _meal_state(c, _next_meal(c), None),
+        attr_fn=lambda c: _meal_attributes(_next_meal(c)),
     ),
     MensaMaxSensorDescription(
         key="pickup_time",

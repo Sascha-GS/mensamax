@@ -63,10 +63,17 @@
         "name": "Balance including orders"
       },
       "meal_today": {
-        "name": "Meal today"
+        "name": "Meal today",
+        "state": {
+          "nothing_ordered": "Nothing ordered",
+          "no_service": "No meal service"
+        }
       },
       "next_meal": {
-        "name": "Next meal"
+        "name": "Next meal",
+        "state": {
+          "nothing_ordered": "Nothing ordered"
+        }
       },
       "pickup_time": {
         "name": "Picked up at"

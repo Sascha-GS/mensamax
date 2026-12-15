@@ -63,10 +63,17 @@
         "name": "Kontostand inkl. Bestellungen"
       },
       "meal_today": {
-        "name": "Essen heute"
+        "name": "Essen heute",
+        "state": {
+          "nothing_ordered": "Nichts bestellt",
+          "no_service": "Keine Ausgabe"
+        }
       },
       "next_meal": {
-        "name": "Nächstes Essen"
+        "name": "Nächstes Essen",
+        "state": {
+          "nothing_ordered": "Nichts bestellt"
+        }
       },
       "pickup_time": {
         "name": "Abgeholt um"
