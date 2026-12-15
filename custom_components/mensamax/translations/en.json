@@ -107,6 +107,13 @@
       },
       "dishes": {
         "name": "Dishes (12 months)"
+      },
+      "meal_tomorrow": {
+        "name": "Meal tomorrow",
+        "state": {
+          "nothing_ordered": "Nothing ordered",
+          "no_service": "No meal service"
+        }
       }
     },
     "binary_sensor": {
@@ -131,6 +138,9 @@
     "button": {
       "cancel_today": {
         "name": "Cancel today"
+      },
+      "cancel_tomorrow": {
+        "name": "Cancel tomorrow"
       }
     },
     "switch": {

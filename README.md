@@ -44,7 +44,7 @@ Es bestellt nichts und speichert das Passwort nicht.
 | --- | --- |
 | Sensor **Kontostand** | aktueller Kontostand in € |
 | Sensor **Kontostand inkl. Bestellungen** | nach Abzug aller offenen Bestellungen |
-| Sensor **Essen heute** | bestelltes Gericht; Attribute: Menü, Vor-/Nachspeise, Preis, abgeholt, Stornofrist |
+| Sensoren **Essen heute** / **Essen morgen** | bestelltes Gericht; Attribute: Menü, Vor-/Nachspeise, Preis, abgeholt, Stornofrist |
 | Sensor **Nächstes Essen** | nächstes bestelltes Gericht ab heute |
 | Sensor **Abgeholt um** | Zeitpunkt der Essensausgabe heute |
 | Sensor **Nächster Bestellschluss** | Frist des nächsten Tages, für den noch nichts bestellt ist |
@@ -62,7 +62,7 @@ Es bestellt nichts und speichert das Passwort nicht.
 | Sensor **Stornofrist heute** | bis wann das heutige Essen storniert werden kann (Frist kommt von MensaMax) |
 | Zahl **Angezeigte Woche** | welche Woche die Menü-Schalter zeigen: 0 = diese Woche, −1 = letzte, 1 = nächste (52 Wochen zurück bis zur letzten Woche, für die das Portal schon einen Speiseplan hat, höchstens 12 Wochen voraus). Attribute: KW, Montag, Tage, Tage mit Ausgabe |
 | Schalter **Mo–Fr Menü 1, 2 …** | für die angezeigte Woche: an = bestellt, aus = storniert; ein anderes Menü am selben Tag wird dabei getauscht. Nicht verfügbar, wenn an dem Tag nichts angeboten wird. Attribute: Datum, Gericht, Fristen, abgeholt, eigene Bewertung, wie oft angeboten/bestellt |
-| Knopf **Heute abbestellen** | storniert das heutige Essen (z. B. bei Krankheit); nur bis zur Stornofrist verfügbar |
+| Knöpfe **Heute abbestellen** / **Morgen abbestellen** | storniert das Essen von heute bzw. morgen (z. B. bei Krankheit); nur bis zur Stornofrist verfügbar |
 | Kalender **Bestellungen** | bestellte Essen |
 | Kalender **Speiseplan** | alle angebotenen Menüs |
 

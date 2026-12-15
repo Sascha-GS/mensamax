@@ -30,6 +30,10 @@ MAX_TEXT = 4000
 MAX_DISHES = 60
 
 
+def _tomorrow() -> date:
+    return _today() + timedelta(days=1)
+
+
 def _today() -> date:
     return dt_util.now().date()
 
@@ -198,6 +202,12 @@ SENSORS: tuple[MensaMaxSensorDescription, ...] = (
         translation_key="meal_today",
         value_fn=lambda c: _meal_state(c, c.ordered_meal(_today()), _today()),
         attr_fn=lambda c: _meal_attributes(c.ordered_meal(_today())),
+    ),
+    MensaMaxSensorDescription(
+        key="meal_tomorrow",
+        translation_key="meal_tomorrow",
+        value_fn=lambda c: _meal_state(c, c.ordered_meal(_tomorrow()), _tomorrow()),
+        attr_fn=lambda c: _meal_attributes(c.ordered_meal(_tomorrow())),
     ),
     MensaMaxSensorDescription(
         key="next_meal",

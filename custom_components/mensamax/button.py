@@ -1,10 +1,12 @@
-"""Button to cancel today's meal, e.g. when the child is ill."""
+"""Buttons to cancel today's or tomorrow's meal, e.g. when the child is ill."""
 
 from __future__ import annotations
 
-from homeassistant.components.button import ButtonEntity
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
@@ -13,7 +15,22 @@ from .entity import MensaMaxEntity
 
 PARALLEL_UPDATES = 1
 
-CANCEL_TODAY = EntityDescription(key="cancel_today", translation_key="cancel_today")
+
+@dataclass(frozen=True, kw_only=True)
+class MensaMaxCancelDescription(ButtonEntityDescription):
+    """Describes a cancel button."""
+
+    days_ahead: int
+
+
+BUTTONS = (
+    MensaMaxCancelDescription(
+        key="cancel_today", translation_key="cancel_today", days_ahead=0
+    ),
+    MensaMaxCancelDescription(
+        key="cancel_tomorrow", translation_key="cancel_tomorrow", days_ahead=1
+    ),
+)
 
 
 async def async_setup_entry(
@@ -21,23 +38,31 @@ async def async_setup_entry(
     entry: MensaMaxConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the button."""
-    async_add_entities([MensaMaxCancelTodayButton(entry.runtime_data, CANCEL_TODAY)])
+    """Set up the buttons."""
+    async_add_entities(
+        MensaMaxCancelButton(entry.runtime_data, description) for description in BUTTONS
+    )
 
 
-class MensaMaxCancelTodayButton(MensaMaxEntity, ButtonEntity):
-    """Cancel today's meal; available until the cancel deadline."""
+class MensaMaxCancelButton(MensaMaxEntity, ButtonEntity):
+    """Cancel the meal of a day; available until the cancel deadline."""
+
+    entity_description: MensaMaxCancelDescription
+
+    @property
+    def _day(self) -> date:
+        return dt_util.now().date() + timedelta(days=self.entity_description.days_ahead)
 
     @property
     def available(self) -> bool:
-        """Return True if today's meal can still be cancelled."""
+        """Return True if the meal can still be cancelled."""
         if not super().available:
             return False
-        meal = self.coordinator.ordered_meal(dt_util.now().date())
+        meal = self.coordinator.ordered_meal(self._day)
         if meal is None:
             return False
         return meal.cancel_deadline is None or dt_util.now() < meal.cancel_deadline
 
     async def async_press(self) -> None:
-        """Cancel today's meal."""
-        await self.coordinator.async_cancel(dt_util.now().date())
+        """Cancel the meal."""
+        await self.coordinator.async_cancel(self._day)

@@ -762,3 +762,26 @@ async def test_cancel_not_applied(
             blocking=True,
         )
     assert "still ordered" in str(err.value)
+
+
+async def test_tomorrow_sensor_and_button(
+    hass: HomeAssistant, mock_client: MagicMock, mock_entry: MockConfigEntry
+) -> None:
+    """Tomorrow's meal is shown and can be cancelled."""
+    await _setup(hass, mock_entry)
+    registry = er.async_get(hass)
+    sensor = registry.async_get_entity_id(
+        "sensor", DOMAIN, "mensahome.de_gs124_4711_meal_tomorrow"
+    )
+    button = registry.async_get_entity_id(
+        "button", DOMAIN, "mensahome.de_gs124_4711_cancel_tomorrow"
+    )
+    assert hass.states.get(sensor).state.startswith("Hähnchen")
+    assert hass.states.get(button).state != "unavailable"
+    await hass.services.async_call(
+        "button", "press", {"entity_id": button}, blocking=True
+    )
+    mock_client.cancel_meal.assert_awaited_once_with(3, 1)
+    await hass.async_block_till_done()
+    assert hass.states.get(sensor).state == "nothing_ordered"
+    assert hass.states.get(button).state == "unavailable"

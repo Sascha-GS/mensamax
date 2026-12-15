@@ -45,6 +45,9 @@
       },
       "dishes": {
         "default": "mdi:food-variant"
+      },
+      "meal_tomorrow": {
+        "default": "mdi:silverware-fork-knife"
       }
     },
     "binary_sensor": {
@@ -74,6 +77,9 @@
     },
     "button": {
       "cancel_today": {
+        "default": "mdi:food-off"
+      },
+      "cancel_tomorrow": {
         "default": "mdi:food-off"
       }
     },

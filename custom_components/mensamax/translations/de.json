@@ -107,6 +107,13 @@
       },
       "dishes": {
         "name": "Gerichte (12 Monate)"
+      },
+      "meal_tomorrow": {
+        "name": "Essen morgen",
+        "state": {
+          "nothing_ordered": "Nichts bestellt",
+          "no_service": "Keine Ausgabe"
+        }
       }
     },
     "binary_sensor": {
@@ -131,6 +138,9 @@
     "button": {
       "cancel_today": {
         "name": "Heute abbestellen"
+      },
+      "cancel_tomorrow": {
+        "name": "Morgen abbestellen"
       }
     },
     "switch": {
