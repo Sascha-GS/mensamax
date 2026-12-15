@@ -326,7 +326,7 @@
         },
         "only_special": {
           "name": "Nur besondere Mitteilungen",
-          "description": "Routine-Mitteilungen weglassen, die eine frühere Mitteilung wortgleich wiederholen (Daten und Zahlen werden ignoriert)."
+          "description": "Routine-Mitteilungen weglassen, deren Sätze alle schon (fast) gleich in einer früheren Mitteilung standen; Daten und Zahlen werden ignoriert."
         }
       }
     }

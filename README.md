@@ -73,7 +73,7 @@ lässt sich im Dashboard einrichten, z. B. mit einer Kachel und
 
 ## Ereignisse
 
-* `mensamax_new_message`: neue Mitteilung (`message_id`, `title`, `text`, `created`, `routine`). `routine` ist `true`, wenn die Mitteilung eine frühere wortgleich wiederholt (Daten und Zahlen zählen nicht), z. B. die wöchentliche Bestellfrist-Erinnerung. Steht etwas Neues oder Zusätzliches drin, ist es `false`.
+* `mensamax_new_message`: neue Mitteilung (`message_id`, `title`, `text`, `created`, `routine`, `new_text`). Die Integration vergleicht jede Mitteilung Satz für Satz mit allen früheren (Daten, Zahlen und kleine Umformulierungen zählen nicht). `routine` ist `true`, wenn nichts Neues drinsteht, z. B. bei der wöchentlichen Bestellfrist-Erinnerung. `new_text` enthält nur die neuen Sätze.
 * `mensamax_meal_picked_up`: Essen ausgegeben (`date`, `menu`, `meal`, `issued_at`)
 
 ```yaml

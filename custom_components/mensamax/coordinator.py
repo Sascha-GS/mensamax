@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Coroutine
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
+import difflib
 import logging
 import re
 from typing import Any
@@ -108,7 +109,7 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
         self._update_count = 0
         self._force_slow = True
         self._seen_message_ids: set[int] | None = None
-        self.routine_ids: set[int] = set()
+        self.novelty = MessageNovelty()
         self._history: dict[date, Pickup] = {}
         self._history_day: date | None = None
         self._past_days: dict[date, MealDay] = {}
@@ -185,7 +186,7 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
             messages=messages,
             bookings=bookings,
         )
-        self.routine_ids = routine_message_ids(data.messages)
+        self.novelty.update(data.messages)
         self._fire_events(previous, data)
         self.dishes = self._dish_stats(data)
         return data
@@ -288,7 +289,10 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
         if self._seen_message_ids is None:
             self._seen_message_ids = ids
         else:
-            for message in reversed(data.messages):
+            for message in sorted(
+                data.messages,
+                key=lambda m: (m.created or datetime.min.astimezone(), m.id),
+            ):
                 if message.id in self._seen_message_ids:
                     continue
                 self.hass.bus.async_fire(
@@ -301,7 +305,8 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
                         "created": (
                             message.created.isoformat() if message.created else None
                         ),
-                        "routine": message.id in self.routine_ids,
+                        "routine": self.novelty.is_routine(message),
+                        "new_text": "\n".join(self.novelty.new_sentences(message)),
                     },
                 )
             self._seen_message_ids |= ids
@@ -384,7 +389,8 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
             "text": message.text,
             "created": message.created.isoformat() if message.created else None,
             "read": message.read is not None,
-            "routine": message.id in self.routine_ids,
+            "routine": self.novelty.is_routine(message),
+            "new_text": "\n".join(self.novelty.new_sentences(message)),
         }
 
     def find_messages(
@@ -396,7 +402,7 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
             message
             for message in (self.data.messages if self.data else [])
             if (not needle or needle in f"{message.title}\n{message.text}".casefold())
-            and not (only_special and message.id in self.routine_ids)
+            and not (only_special and self.novelty.is_routine(message))
         ]
         return found[:limit]
 
@@ -548,29 +554,75 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
 
 
 _TAG = re.compile(r"<[^>]+>")
-_NOISE = re.compile(r"[\W\d_]+", re.UNICODE)
+_NOISE = re.compile(r"[\W\d_]+")
+_SPLIT = re.compile(r"(?<=[.!?])\s+|\r?\n")
+MIN_SENTENCE_WORDS = 4
+SIMILAR_SENTENCE = 0.85
 
 
-def message_fingerprint(message: Message) -> str:
-    """Return the text of a message without markup, numbers and punctuation."""
-    text = _TAG.sub(" ", f"{message.title} {message.text}")
-    text = text.replace("&nbsp;", " ").casefold()
-    return " ".join(_NOISE.sub(" ", text).split())
+def message_sentences(message: Message) -> list[tuple[str, str]]:
+    """Return the sentences of a message as (text, normalized text).
 
-
-def routine_message_ids(messages: list[Message]) -> set[int]:
-    """Return the ids of messages that repeat an older message word for word.
-
-    Dates and other numbers are ignored, so a weekly reminder counts as a
-    repetition, while any added or changed sentence does not.
+    Normalizing drops markup, numbers, punctuation and case, so a reminder
+    whose dates change every week keeps the same sentences. Short lines such
+    as greetings are left out.
     """
-    seen: set[str] = set()
-    routine: set[int] = set()
-    for message in sorted(
-        messages, key=lambda m: (m.created or datetime.min.astimezone(), m.id)
-    ):
-        fingerprint = message_fingerprint(message)
-        if fingerprint in seen:
-            routine.add(message.id)
-        seen.add(fingerprint)
-    return routine
+    text = _TAG.sub("\n", message.text).replace("&nbsp;", " ")
+    found = []
+    for part in [message.title, *_SPLIT.split(text)]:
+        normalized = " ".join(_NOISE.sub(" ", part.casefold()).split())
+        if len(normalized.split()) >= MIN_SENTENCE_WORDS:
+            found.append((part.strip(), normalized))
+    if not found:
+        # A short message counts as one sentence, however short.
+        whole = f"{message.title}\n{_TAG.sub(' ', message.text)}".strip()
+        if normalized := " ".join(_NOISE.sub(" ", whole.casefold()).split()):
+            found.append((whole, normalized))
+    return found
+
+
+def _is_known(sentence: str, known: set[str]) -> bool:
+    if sentence in known:
+        return True
+    matcher = difflib.SequenceMatcher(None, "", sentence, autojunk=False)
+    for other in known:
+        matcher.set_seq1(other)
+        if (
+            matcher.real_quick_ratio() >= SIMILAR_SENTENCE
+            and matcher.quick_ratio() >= SIMILAR_SENTENCE
+            and matcher.ratio() >= SIMILAR_SENTENCE
+        ):
+            return True
+    return False
+
+
+class MessageNovelty:
+    """Find out what is new in a message compared with the earlier ones."""
+
+    def __init__(self) -> None:
+        """Start without known sentences."""
+        self._known: set[str] = set()
+        self._new: dict[int, list[str]] = {}
+
+    def update(self, messages: list[Message]) -> None:
+        """Look at the messages not seen yet, oldest first."""
+        for message in sorted(
+            messages, key=lambda m: (m.created or datetime.min.astimezone(), m.id)
+        ):
+            if message.id in self._new:
+                continue
+            sentences = message_sentences(message)
+            self._new[message.id] = [
+                text
+                for text, normalized in sentences
+                if not _is_known(normalized, self._known)
+            ]
+            self._known.update(normalized for _, normalized in sentences)
+
+    def new_sentences(self, message: Message) -> list[str]:
+        """Return the sentences no earlier message contained."""
+        return self._new.get(message.id, [])
+
+    def is_routine(self, message: Message) -> bool:
+        """Return whether every sentence was in an earlier message."""
+        return message.id in self._new and not self._new[message.id]

@@ -326,7 +326,7 @@
         },
         "only_special": {
           "name": "Only special messages",
-          "description": "Leave out routine messages that repeat an earlier message word for word (dates and numbers ignored)."
+          "description": "Leave out routine messages in which every sentence already appeared (nearly) the same in an earlier message; dates and numbers are ignored."
         }
       }
     }

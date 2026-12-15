@@ -295,19 +295,31 @@ async def test_diagnostics_events_calendar(
     assert [e.data["message_id"] for e in events] == [2]
     assert events[0].data["routine"] is False
 
-    # A weekly reminder that only differs in its dates is routine,
-    # one with an extra sentence is not.
+    # A weekly reminder that only differs in dates and small words is
+    # routine, one with an extra sentence is not.
     earlier = now - timedelta(days=7)
     mock_client.get_messages.return_value = [
         Message(
             5,
             "Erinnerung!",
-            "Bitte bis 11.01. bestellen. Achtung: neue Preise!",
+            "Bitte denken Sie an die Bestellfrist bis 11.01. Ab Januar gelten neue Preise.",
             now,
             None,
         ),
-        Message(4, "Erinnerung!", "<p>Bitte bis 11.01. bestellen.</p>", now, None),
-        Message(3, "Erinnerung!", "Bitte bis 04.01. bestellen.", earlier, None),
+        Message(
+            4,
+            "Erinnerung!",
+            "<p>Bitte denken Sie an die Bestellfrist bis 11.01.!</p>",
+            now,
+            None,
+        ),
+        Message(
+            3,
+            "Erinnerung!",
+            "Bitte denken Sie an die komplette Bestellfrist bis 04.01.",
+            earlier,
+            None,
+        ),
         Message(1, "Ferien", "Die Mensa ist geschlossen.", earlier, None),
     ]
     coordinator._force_slow = True
@@ -315,11 +327,14 @@ async def test_diagnostics_events_calendar(
     await hass.async_block_till_done()
     routine = {e.data["message_id"]: e.data["routine"] for e in events[1:]}
     assert routine == {3: False, 4: True, 5: False}
+    new_text = {e.data["message_id"]: e.data["new_text"] for e in events}
+    assert new_text[5] == "Ab Januar gelten neue Preise."
+    assert new_text[4] == ""
 
     response = await hass.services.async_call(
         DOMAIN,
         "get_messages",
-        {"config_entry_id": mock_entry.entry_id, "search": "bestellen", "limit": 5},
+        {"config_entry_id": mock_entry.entry_id, "search": "bestellfrist", "limit": 5},
         blocking=True,
         return_response=True,
     )
