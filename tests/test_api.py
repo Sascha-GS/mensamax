@@ -530,8 +530,21 @@ async def test_simple_login_page(aiohttp_server, socket_enabled) -> None:
         "</form></body></html>"
     )
 
+    checks: list[dict[str, str]] = []
+
     async def login_post(request: web.Request) -> web.Response:
-        posted.update(await request.post())
+        form = dict(await request.post())
+        if "btnCheck" in form:
+            checks.append(form)
+            response = web.Response(
+                text=page.replace('name="projekt"', 'name="tbxProjekt"'),
+                content_type="text/html",
+            )
+            response.set_cookie("checked", "1", path="/")
+            return response
+        if request.cookies.get("checked") != "1":
+            return web.Response(text=page, content_type="text/html")
+        posted.update(form)
         response = web.Response(text="ok")
         response.set_cookie("mm_token", make_token(), path="/")
         return response
@@ -547,6 +560,11 @@ async def test_simple_login_page(aiohttp_server, socket_enabled) -> None:
             session, f"http://localhost:{server.port}", "P", "E", "U", "geheim"
         )
         await client.login()
+    assert checks[0]["hdfCheck"] == "True"
+    assert checks[0]["btnCheck"] == ""
+    assert "btnLogin" not in checks[0]
+    assert posted["tbxProjekt"] == "P"
+    posted["projekt"] = posted.pop("tbxProjekt")
     assert posted["projekt"] == "P"
     assert posted["einrichtung"] == "E"
     assert posted["benutzername"] == "U"

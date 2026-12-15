@@ -363,6 +363,11 @@ class _FormParser(HTMLParser):
         self._capture_error = 0
 
     @property
+    def has_check_step(self) -> bool:
+        """Return True if the page has the hidden browser check."""
+        return "hdfCheck" in self.inputs and "btnCheck:submit" in self.names
+
+    @property
     def has_login_form(self) -> bool:
         """Return True if a password field was found."""
         return "password" in self.fields
@@ -478,6 +483,14 @@ class MensaMaxClient:
         self._session.cookie_jar.clear_domain(self._base.host or "")
         page = await self._request_text("GET", login_url)
         form = _parse_form(page)
+        if form.has_check_step:
+            # In a browser a script sets hdfCheck and posts the page back once
+            # before the login is accepted; do the same.
+            data = dict(form.inputs)
+            data["hdfCheck"] = "True"
+            data["btnCheck"] = ""
+            page = await self._request_text("POST", login_url, data=data)
+            form = _parse_form(page)
         if not form.has_login_form:
             title = _TITLE.search(page)
             raise MensaMaxConnectionError(
