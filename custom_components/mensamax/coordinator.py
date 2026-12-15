@@ -223,13 +223,21 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
         entry = self.ratings.get(str(dish_id))
         return int(entry["stars"]) if entry else None
 
+    def was_picked_up(self, meal: Meal) -> bool:
+        """Return True if the meal was handed out."""
+        if meal.picked_up:
+            return True
+        pickup = self.data.pickups.get(meal.day) if self.data else None
+        return bool(pickup and pickup.issued_at and pickup.menu_id in (0, meal.id))
+
     def last_eaten_meal(self) -> Meal | None:
-        """Return today's ordered meal, or the most recent one before."""
+        """Return the most recent meal that was picked up (today included)."""
         today = dt_util.now().date()
         days = self._all_days()
         for day in sorted((d for d in days if d <= today), reverse=True):
-            if days[day].ordered_meals:
-                return days[day].ordered_meals[0]
+            for meal in days[day].ordered_meals:
+                if self.was_picked_up(meal):
+                    return meal
         return None
 
     async def async_rate(self, meal: Meal, stars: int) -> None:
@@ -252,9 +260,7 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
         self.async_update_listeners()
 
     async def async_meal_for_rating(self, day: date, menu: int | None) -> Meal:
-        """Return the meal of a day to rate: the given menu or the ordered one."""
-        if menu is not None:
-            return await self.async_find_meal(day, menu)
+        """Return the picked-up meal of a day to rate (optionally a given menu)."""
         days = self._all_days()
         meal_day = days.get(day) or (await self.async_get_days(day, day)).get(day)
         if meal_day is None or not meal_day.ordered_meals:
@@ -263,7 +269,16 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
                 translation_key="nothing_ordered",
                 translation_placeholders={"date": day.isoformat()},
             )
-        return meal_day.ordered_meals[0]
+        meal = next(
+            (m for m in meal_day.ordered_meals if menu in (None, m.position)), None
+        )
+        if meal is None or not self.was_picked_up(meal):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="not_picked_up",
+                translation_placeholders={"date": day.isoformat()},
+            )
+        return meal
 
     def _fire_events(self, previous: MensaMaxData | None, data: MensaMaxData) -> None:
         ids = {message.id for message in data.messages}

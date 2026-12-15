@@ -206,6 +206,9 @@
     },
     "no_dish": {
       "message": "MensaMax has no dish for this meal."
+    },
+    "not_picked_up": {
+      "message": "The meal of {date} was not picked up and cannot be rated."
     }
   },
   "services": {
@@ -287,7 +290,7 @@
         },
         "menu": {
           "name": "Menu",
-          "description": "Menu number; without it the ordered meal."
+          "description": "Menu number; without it the ordered and picked-up meal."
         },
         "stars": {
           "name": "Stars",
