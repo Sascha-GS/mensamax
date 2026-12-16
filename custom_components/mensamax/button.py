@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_point_in_time
 from homeassistant.util import dt as dt_util
 
 from .coordinator import MensaMaxConfigEntry
@@ -48,6 +49,7 @@ class MensaMaxCancelButton(MensaMaxEntity, ButtonEntity):
     """Cancel the meal of a day; available until the cancel deadline."""
 
     entity_description: MensaMaxCancelDescription
+    _unsub_deadline: CALLBACK_TYPE | None = None
 
     @property
     def _day(self) -> date:
@@ -62,6 +64,41 @@ class MensaMaxCancelButton(MensaMaxEntity, ButtonEntity):
         if meal is None:
             return False
         return meal.cancel_deadline is None or dt_util.now() < meal.cancel_deadline
+
+    async def async_added_to_hass(self) -> None:
+        """Schedule the button to become unavailable at the cancel deadline."""
+        await super().async_added_to_hass()
+        self._schedule_deadline()
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Stop the deadline timer."""
+        if self._unsub_deadline:
+            self._unsub_deadline()
+            self._unsub_deadline = None
+        await super().async_will_remove_from_hass()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._schedule_deadline()
+        super()._handle_coordinator_update()
+
+    @callback
+    def _schedule_deadline(self) -> None:
+        if self._unsub_deadline:
+            self._unsub_deadline()
+            self._unsub_deadline = None
+        meal = (
+            self.coordinator.ordered_meal(self._day) if self.coordinator.data else None
+        )
+        if meal and meal.cancel_deadline and meal.cancel_deadline > dt_util.now():
+            self._unsub_deadline = async_track_point_in_time(
+                self.hass, self._deadline_reached, meal.cancel_deadline
+            )
+
+    @callback
+    def _deadline_reached(self, _now) -> None:
+        self._unsub_deadline = None
+        self.async_write_ha_state()
 
     async def async_press(self) -> None:
         """Cancel the meal."""

@@ -785,3 +785,24 @@ async def test_tomorrow_sensor_and_button(
     await hass.async_block_till_done()
     assert hass.states.get(sensor).state == "nothing_ordered"
     assert hass.states.get(button).state == "unavailable"
+
+
+async def test_cancel_button_turns_unavailable_at_deadline(
+    hass: HomeAssistant, mock_client: MagicMock, mock_entry: MockConfigEntry, freezer
+) -> None:
+    """The tomorrow button becomes unavailable when its deadline passes."""
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from .conftest import build_plan
+
+    plan = build_plan()
+    mock_client.get_meal_plan.side_effect = lambda s, e: plan
+    await _setup(hass, mock_entry)
+    button = er.async_get(hass).async_get_entity_id(
+        "button", DOMAIN, "mensahome.de_gs124_4711_cancel_tomorrow"
+    )
+    assert hass.states.get(button).state != "unavailable"
+    freezer.tick(timedelta(hours=21))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert hass.states.get(button).state == "unavailable"
