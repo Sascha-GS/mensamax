@@ -216,14 +216,14 @@
     "no_dish": {
       "message": "MensaMax has no dish for this meal."
     },
-    "not_picked_up": {
-      "message": "The meal of {date} was not picked up and cannot be rated."
-    },
     "not_a_meal": {
       "message": "{entity_id} is not a MensaMax menu."
     },
     "date_missing": {
       "message": "Give a date or a menu switch."
+    },
+    "not_served_yet": {
+      "message": "The meal of {date} has not been served yet and cannot be rated."
     }
   },
   "services": {
@@ -309,7 +309,7 @@
         },
         "menu": {
           "name": "Menu",
-          "description": "Menu number; without it the ordered and picked-up meal."
+          "description": "Menu number; without it the ordered meal."
         },
         "stars": {
           "name": "Stars",

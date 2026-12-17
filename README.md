@@ -58,7 +58,7 @@ Es bestellt nichts und speichert das Passwort nicht.
 | Sensor **Nicht abgeholt (30 Tage)** | bestellte, aber nicht ausgegebene Essen; Attribut `dates` |
 | Sensor **Essen diesen Monat** | Anzahl abgerechneter Essen im Monat |
 | Sensor **Gerichte (12 Monate)** | Anzahl verschiedener Hauptgerichte; Attribute `dishes` (wie oft angeboten/bestellt, zuletzt, nächstes Mal, Bewertung) und `rated` |
-| Auswahl **Bewertung letztes Essen** | eigene Sterne 1–5 für das zuletzt abgeholte Gericht (nur abgeholte Essen sind bewertbar); gilt jedes Mal, wenn es wieder angeboten wird (gespeichert in Home Assistant) |
+| Auswahl **Bewertung letztes Essen** | eigene Sterne 1–5 für das zuletzt bestellte Gericht bis heute (bewertbar ist jedes bestellte Essen ab seinem Tag; die Abholung zeigt das Portal oft erst Tage später an); gilt jedes Mal, wenn es wieder angeboten wird (gespeichert in Home Assistant) |
 | Sensor **Stornofrist heute** | bis wann das heutige Essen storniert werden kann (Frist kommt von MensaMax) |
 | Zahl **Angezeigte Woche** | welche Woche die Menü-Schalter zeigen: 0 = diese Woche, −1 = letzte, 1 = nächste (52 Wochen zurück bis zur letzten Woche, für die das Portal schon einen Speiseplan hat, höchstens 12 Wochen voraus). Attribute: KW, Montag, Tage, Tage mit Ausgabe |
 | Schalter **Mo–Fr Menü 1, 2 …** | für die angezeigte Woche: an = bestellt, aus = storniert; ein anderes Menü am selben Tag wird dabei getauscht. Nicht verfügbar, wenn an dem Tag nichts angeboten wird. Attribute: Datum, Gericht, Fristen, abgeholt, eigene Bewertung, wie oft angeboten/bestellt |

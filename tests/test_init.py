@@ -676,7 +676,7 @@ async def test_dishes_and_ratings(
     assert int(dishes.state) == 5
     assert dishes.attributes["rated"][0]["name"] == "Spaghetti"
 
-    # Tomorrow's meal is ordered but not picked up yet: no rating.
+    # Tomorrow's meal is ordered but not served yet: no rating.
     with pytest.raises(ServiceValidationError) as err:
         await hass.services.async_call(
             DOMAIN,
@@ -684,7 +684,7 @@ async def test_dishes_and_ratings(
             {"config_entry_id": mock_entry.entry_id, "date": "2027-01-06", "stars": 2},
             blocking=True,
         )
-    assert err.value.translation_key == "not_picked_up"
+    assert err.value.translation_key == "not_served_yet"
     result = await hass.services.async_call(
         DOMAIN,
         "rate_dish",

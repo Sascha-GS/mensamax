@@ -216,14 +216,14 @@
     "no_dish": {
       "message": "Zu diesem Essen kennt MensaMax kein Gericht."
     },
-    "not_picked_up": {
-      "message": "Das Essen vom {date} wurde nicht abgeholt und kann nicht bewertet werden."
-    },
     "not_a_meal": {
       "message": "{entity_id} ist kein MensaMax-Menü."
     },
     "date_missing": {
       "message": "Gib ein Datum oder einen Menü-Schalter an."
+    },
+    "not_served_yet": {
+      "message": "Das Essen vom {date} gibt es erst noch, bewerten geht ab dem Tag selbst."
     }
   },
   "services": {
@@ -309,7 +309,7 @@
         },
         "menu": {
           "name": "Menü",
-          "description": "Nummer des Menüs; ohne Angabe das bestellte und abgeholte Essen."
+          "description": "Nummer des Menüs; ohne Angabe das bestellte Essen."
         },
         "stars": {
           "name": "Sterne",

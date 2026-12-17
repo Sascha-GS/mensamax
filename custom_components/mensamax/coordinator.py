@@ -266,13 +266,16 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
         return bool(pickup and pickup.issued_at and pickup.menu_id in (0, meal.id))
 
     def last_eaten_meal(self) -> Meal | None:
-        """Return the most recent meal that was picked up (today included)."""
+        """Return the most recent ordered meal up to today.
+
+        Pickups show up in the portal with a long delay, so a meal counts
+        as eaten once its day has come.
+        """
         today = dt_util.now().date()
         days = self._all_days()
         for day in sorted((d for d in days if d <= today), reverse=True):
-            for meal in days[day].ordered_meals:
-                if self.was_picked_up(meal):
-                    return meal
+            if days[day].ordered_meals:
+                return days[day].ordered_meals[0]
         return None
 
     async def async_rate(self, meal: Meal, stars: int) -> None:
@@ -295,7 +298,7 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
         self.async_update_listeners()
 
     async def async_meal_for_rating(self, day: date, menu: int | None) -> Meal:
-        """Return the picked-up meal of a day to rate (optionally a given menu)."""
+        """Return the ordered meal of a day to rate (optionally a given menu)."""
         days = self._all_days()
         meal_day = days.get(day) or (await self.async_get_days(day, day)).get(day)
         if meal_day is None or not meal_day.ordered_meals:
@@ -307,10 +310,16 @@ class MensaMaxCoordinator(DataUpdateCoordinator[MensaMaxData]):
         meal = next(
             (m for m in meal_day.ordered_meals if menu in (None, m.position)), None
         )
-        if meal is None or not self.was_picked_up(meal):
+        if meal is None:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
-                translation_key="not_picked_up",
+                translation_key="nothing_ordered",
+                translation_placeholders={"date": day.isoformat()},
+            )
+        if day > dt_util.now().date():
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="not_served_yet",
                 translation_placeholders={"date": day.isoformat()},
             )
         return meal
